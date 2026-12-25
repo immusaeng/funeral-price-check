@@ -103,7 +103,7 @@ const out = J('data/snapshots/' + week + '/results.json').results.map(q => {
 }).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
 
 // ── 화면: 지역마다 정적 HTML 한 장 (web/site). 내용은 첫 HTML에 모두 들어 있다
-const SITE = (process.env.SITE_URL || '').replace(/\/$/, ''); // 배포 주소를 알면 SITE_URL로 넘긴다(og:image 절대 주소, sitemap)
+const SITE = (process.env.SITE_URL || 'https://immusaeng.github.io/funeral-price-check').replace(/\/$/, ''); // 배포 주소를 알면 SITE_URL로 넘긴다(og:image 절대 주소, sitemap)
 const G = 'https://www.genrank.com/ko-kr';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const link = (href, text) => `<a href="${esc(href)}">${esc(text)}</a>`;
