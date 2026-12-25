@@ -1,0 +1,35 @@
+:root{--bg:#f2f5f6;--sheet:#fff;--ink:#182a33;--sub:#55676f;--line:#d5dee1;--pine:#17604f;--warn:#855a00;--track:#e4ebed}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+main{max-width:760px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:clamp(1.55rem,5.5vw,2.25rem);line-height:1.3;letter-spacing:-.02em;margin:0 0 12px}
+p{margin:0 0 8px}
+.sub{color:var(--sub);font-size:.9rem}
+.bar{position:sticky;top:0;background:var(--bg);padding:12px 0;display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-top:20px;z-index:1}
+select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--sheet);color:var(--ink);min-height:44px}
+ol,ul{list-style:none;margin:0;padding:0}
+.home{background:var(--sheet);border-bottom:1px solid var(--line);padding:18px 16px}
+h2{font-size:1.08rem;margin:0}
+.who{display:flex;flex-wrap:wrap;align-items:center;column-gap:8px;margin:4px 0 10px}
+.dots{display:flex;gap:3px}
+.dots i{width:12px;height:12px;border-radius:3px;background:var(--track)}
+.dots i.on{background:var(--pine)}
+.price{font-size:1.25rem;font-weight:700;font-variant-numeric:tabular-nums}
+.price small{font-weight:400;font-size:.85rem;color:var(--sub)}
+.trend{display:flex;align-items:flex-end;gap:3px;height:28px;margin:0 0 2px}
+.trend i{width:12px;min-height:2px;background:var(--pine);border-radius:2px 2px 0 0}
+.range{position:relative;height:10px;background:var(--track);border-radius:5px;margin:6px 0 10px}
+.range b{position:absolute;top:0;bottom:0;min-width:10px;border-radius:5px;background:var(--pine)}
+.none{color:var(--warn)}
+a{color:var(--pine)}
+summary{cursor:pointer;color:var(--pine);padding:8px 0;min-height:40px}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+td{padding:4px 0;border-top:1px solid var(--line);vertical-align:top}
+td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;padding-left:12px}
+:focus-visible{outline:3px solid var(--pine);outline-offset:2px}
+.note{margin-top:28px}
+nav{columns:2;column-gap:20px;margin-top:16px}
+nav a{display:block;padding:8px 0;min-height:40px}
+.facts li{border-top:1px solid var(--line);padding:10px 0}
+[hidden]{display:none!important}
+@media(min-width:600px){nav{columns:3}}

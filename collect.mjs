@@ -1,0 +1,41 @@
+// GenRank 장례식장 답변 누적: node collect.mjs   (주 1회, 새 주간이 공개된 뒤 실행)
+//   data/snapshots/<주>/results.json  그 주의 답변 전체(덮어쓰지 않고 주마다 쌓임)
+//   data/history/<slug>.json          주간 언급 기록(기존 것에 합침)
+import fs from 'node:fs';
+process.chdir(import.meta.dirname);
+if (fs.existsSync('.env')) process.loadEnvFile('.env'); // CI에서는 환경변수로 받는다
+if (!process.env.GENRANK_API_KEY) throw new Error('.env 에 GENRANK_API_KEY 를 넣어 주세요');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function get(path) {
+  for (let i = 0; ; i++) {
+    const r = await fetch('https://www.genrank.com/api/v2' + path, { headers: { Authorization: 'Bearer ' + process.env.GENRANK_API_KEY } });
+    await sleep(2200); // 분당 30회 제한
+    if (r.ok) return r.json();
+    const body = await r.text();
+    if (i < 2 && r.status === 429 && !body.includes('QUOTA')) { await sleep(60000); continue; }
+    throw new Error(`${r.status} ${path} ${body.slice(0, 200)}`);
+  }
+}
+const write = (f, o) => { fs.mkdirSync(f.replace(/[^/]+$/, ''), { recursive: true }); fs.writeFileSync(f, JSON.stringify(o)); };
+
+const regions = await get('/regions?language=ko');
+write('data/regions.json', regions);
+const slugs = regions.regions.filter(r => r.leaves.some(l => l.key === 'services-care-funeral' && l.published)).map(r => r.slug);
+
+const results = [];
+for (let i = 0; i < slugs.length; i += 50)
+  results.push(...(await get('/questions/results?language=ko&slugs=' + slugs.slice(i, i + 50).map(s => 'services-care-funeral--' + s))).results);
+const week = results.map(r => r.week_start).sort().at(-1);
+write(`data/snapshots/${week}/results.json`, { results });
+
+let points = 0;
+for (const s of slugs) {
+  const h = await get(`/questions/services-care-funeral--${s}/history?language=ko&weeks=104`);
+  const f = `data/history/${s}.json`;
+  const old = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f)) : { entities: [], points: [] };
+  const merge = (a, b, key) => [...new Map([...a, ...b].map(x => [key(x), x])).values()];
+  const out = { entities: merge(old.entities, h.entities, e => e.id), points: merge(old.points, h.points, p => p.week_start + p.entity_id + p.model_id) };
+  points += out.points.length;
+  write(f, out);
+}
+console.log('지역', slugs.length, '질문', results.length, '최신 주', week, '기록', points);

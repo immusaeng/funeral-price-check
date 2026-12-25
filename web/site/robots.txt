@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://immusaeng.github.io/funeral-price-check/sitemap.xml
