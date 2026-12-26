@@ -26,10 +26,12 @@ const results = [];
 for (let i = 0; i < slugs.length; i += 50)
   results.push(...(await get('/questions/results?language=ko&slugs=' + slugs.slice(i, i + 50).map(s => 'services-care-funeral--' + s))).results);
 const week = results.map(r => r.week_start).sort().at(-1);
-write(`data/snapshots/${week}/results.json`, { results });
+const snap = `data/snapshots/${week}/results.json`;
+// 새 측정 주가 아니면 추이 기록은 다시 받지 않는다
+const known = fs.existsSync(snap) && slugs.every(s => fs.existsSync(`data/history/${s}.json`));
 
 let points = 0;
-for (const s of slugs) {
+for (const s of known ? [] : slugs) {
   const h = await get(`/questions/services-care-funeral--${s}/history?language=ko&weeks=104`);
   const f = `data/history/${s}.json`;
   const old = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f)) : { entities: [], points: [] };
@@ -38,4 +40,7 @@ for (const s of slugs) {
   points += out.points.length;
   write(f, out);
 }
+// 추이까지 다 받은 뒤에 저장한다. 중간에 실패하면 다음 실행이 다시 받는다
+write(snap, { results });
+write('data/updated.json', { at: new Date().toISOString(), week }); // 화면의 '마지막 갱신'
 console.log('지역', slugs.length, '질문', results.length, '최신 주', week, '기록', points);

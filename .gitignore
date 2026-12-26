@@ -1,13 +1,29 @@
-# 필요한 것만 올린다. 키(.env), 원본 데이터(data/), 내부 메모는 올리지 않는다
+# 이름을 적은 것만 올린다. 키(.env), 원본 자료(data/), 내부 메모는 어느 폴더에 있어도 올리지 않는다
 *
 !.gitignore
 !README.md
 !.env.example
 !collect.mjs
-!run-weekly.mjs
 !publish.ps1
 !.github/
-!.github/**
-!register.ps1
+!.github/workflows/
+!.github/workflows/pages.yml
 !web/
-!web/**
+!web/*.mjs
+!web/app.js
+!web/style.css
+!web/og.png
+!web/site/
+!web/site/h/
+!web/site/q/
+!web/site/og/
+!web/site/**/*.html
+!web/site/og/*.jpg
+!web/site/og.png
+!web/site/app.js
+!web/site/compare.mjs
+!web/site/style.css
+!web/site/halls.json
+!web/site/status.json
+!web/site/sitemap.xml
+!web/site/robots.txt

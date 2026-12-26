@@ -20,7 +20,7 @@ fs.copyFileSync(path.join(dir, find(2)), path.join(dir, 'prices.csv'));
 const d = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#10;/g, ' ').replace(/&amp;/g, '&');
 const read = f => fs.readFileSync(path.join(dir, 'x', 'xl', f), 'utf8');
 const strings = [...read('sharedStrings.xml').matchAll(/<si>([\s\S]*?)<\/si>/g)].map(m => d([...m[1].replace(/<rPh[\s\S]*?<\/rPh>/g, '').matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(a => a[1]).join('')));
-const rows = [...read('worksheets/sheet1.xml').matchAll(/<row[^>]*>([\s\S]*?)<\/row>/g)].map(r => {
+const sheet = n => [...read(`worksheets/sheet${n}.xml`).matchAll(/<row[^>]*>([\s\S]*?)<\/row>/g)].map(r => {
   const o = [];
   for (const c of r[1].matchAll(/<c r="([A-Z]+)\d+"([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
     const i = [...c[1]].reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0) - 1, v = (c[3] || '').match(/<v>([\s\S]*?)<\/v>/);
@@ -28,6 +28,9 @@ const rows = [...read('worksheets/sheet1.xml').matchAll(/<row[^>]*>([\s\S]*?)<\/
   }
   return o;
 });
+const rows = sheet(1), fire = sheet(2); // 장례식장, 화장시설
 if (rows[0]?.[2] !== '시설명' || rows.length < 1000) throw new Error('시설 목록 형식이 달라졌습니다');
+if (fire[0]?.[2] !== '시설명' || fire.length < 40) throw new Error('화장시설 목록 형식이 달라졌습니다');
 fs.writeFileSync(path.join(dir, 'funeral-list.json'), JSON.stringify(rows));
+fs.writeFileSync(path.join(dir, 'fire-list.json'), JSON.stringify(fire));
 console.log('장례식장', rows.length - 1, '곳, 가격 파일', (fs.statSync(path.join(dir, 'prices.csv')).size / 1e6).toFixed(1), 'MB');
