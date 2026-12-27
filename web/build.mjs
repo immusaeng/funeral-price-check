@@ -273,7 +273,8 @@ const top = r => {
 // [세 곳을 고른 기준, AI가 그만큼 말했는데 빠진 곳]
 const why = r => { const n = new Map(inside(r).map(x => [slim(x.id), x.ai.length])), hs = top(r), low = cheapest(r), m = hs.map(h => n.get(h) || 0), two = hs.filter(h => h !== low).map(h => n.get(h) || 0);
   const unit = low && near(low) ? '50평쯤 방의 요금' : '공개 요금', ties = low && near(low) ? hs.filter(h => near(h) === near(low)).length : 1;
-  const base = !low ? '요금을 공개한 곳이 없어 AI가 많이 말한 순서로 골랐습니다.' : m[0] && m.every(x => x === m[0]) ? `${['', '한', '두', '세'][hs.length]} 곳 모두 AI ${r.models.length}개 중 ${m[0]}개가 말했습니다. ${unit}은 ${ties > 1 ? hs.filter(h => near(h) === near(low)).map(h => h.z).join('과 ') + '이 같은 값으로' : josa(low.z, '이/가')} 가장 낮습니다.` : two.some(x => x) ? `${hs.every(h => h === low || (h.r.length && h.p != null)) ? `${near(low) && hs.every(h => near(h)) ? '50평쯤 방의 요금과 주차가' : '요금과 주차가'} 모두 공개된 곳 중 ` : ''}AI가 많이 말한 ${['', '한', '두'][two.length]} 곳과, ${unit}이 가장 낮은 ${josa(low.z, '을/를')} 골랐습니다.${low.p == null ? ` 요금이 가장 낮은 곳은 주차를 따지지 않고 고르며, ${low.z}의 주차 대수는 공개되지 않았습니다.` : ''}` : `AI가 말한 곳이 적어 공식 목록에서 채웠습니다. ${unit}은 ${josa(low.z, '이/가')} 가장 낮습니다.`;
+  const pre = hs.every(h => h === low || (h.r.length && h.p != null)) ? `${low && near(low) && hs.every(h => near(h)) ? '50평쯤 방의 요금과 주차가' : '요금과 주차가'} 모두 공개된 곳 중 ` : '', many = ['', '한', '두', '세'], same = ties > 1 ? hs.filter(h => h !== low && near(h) === near(low)).map(h => h.z).join(', ') : '', x = low && n.get(low) || 0;
+  const base = !low ? '요금을 공개한 곳이 없어 AI가 많이 말한 순서로 골랐습니다.' : m[0] && m.every(x => x === m[0]) ? `${['', '한', '두', '세'][hs.length]} 곳 모두 AI ${r.models.length}개 중 ${m[0]}개가 말했습니다. ${unit}은 ${ties > 1 ? hs.filter(h => near(h) === near(low)).map(h => h.z).join('과 ') + '이 같은 값으로' : josa(low.z, '이/가')} 가장 낮습니다.` : two.some(x => x) ? `${pre}${x >= Math.max(...two) && low.p != null ? `AI가 많이 말한 ${many[hs.length]} 곳을 골랐습니다. ${josa(low.z, '은/는')} AI ${x === r.models.length ? `${x}개 모두가` : `${r.models.length}개 중 ${x}개가`} 말했고, ${unit}${same ? `은 ${josa(same, '과/와')} 같은 값으로` : '도'} 가장 낮습니다.` : same ? `AI가 많이 말한 ${many[two.length]} 곳과 ${josa(low.z, '을/를')} 골랐습니다. ${unit}은 ${josa(low.z, '과/와')} ${josa(same, '이/가')} 같은 값으로 가장 낮습니다.` : `AI가 많이 말한 ${many[two.length]} 곳과, ${unit}이 가장 낮은 ${josa(low.z, '을/를')} 골랐습니다.`}${low.p == null ? ` 요금이 가장 낮은 곳은 주차를 따지지 않고 고르며, ${low.z}의 주차 대수는 공개되지 않았습니다.` : ''}` : `AI가 말한 곳이 적어 공식 목록에서 채웠습니다. ${unit}은 ${josa(low.z, '이/가')} 가장 낮습니다.`;
   const min = Math.min(...two), last = hs.filter(h => h !== low && n.get(h) === min).at(-1);
   // 50평쯤 방이 있는 곳이 모자라 방 크기와 상관없이 채운 자리가 있으면, 그곳보다 AI가 적게 말한 곳은 방 때문에 빠진 것이 아니다
   const fill = low && near(low) ? Math.max(0, ...hs.filter(h => !near(h)).map(h => n.get(h) || 0)) : 0;
@@ -289,9 +290,10 @@ const gap = r => { const ai = new Map(inside(r).map(x => [slim(x.id), x.ai.lengt
   return { first: lead[0], n: max, cheap, won, most: miss.length ? { z: miss.map(h => h.z), n: ai.get(miss[0]) } : null, kind: won ? 'gap' : lead.length > 1 ? 'tie' : 'same' }; };
 // 지역 화면 맨 위의 [한 줄, 어디와 어디인지]. 점검 화면의 지역 칸과 같은 기준(gap)이다
 const topic = r => { const g = gap(r); if (!g) return ['50평쯤 방의 요금을 견줄 곳이 모자란 지역입니다.', ''];
-  const who = g.most ? 'AI가 많이 말한' : 'AI가 가장 많이 말한', p = h => won(near(h) * 2);
-  return [g.won ? `${who} 곳보다 ${won(g.won)} 덜 드는 곳이 있습니다` : `${who} ${g.kind === 'tie' ? '곳 중 하나가' : '곳이'} 이미 가장 적게 듭니다`,
-    (g.won ? `${g.first.z} ${p(g.first)}, ${g.cheap.z} ${p(g.cheap)}.` : `${g.first.z} ${p(g.first)}.`) + (g.most ? ` AI ${g.most.n}개가 말한 ${josa(g.most.z.join(', '), '은/는')} 50평쯤 방의 요금이 없어 견주지 못했습니다.` : '')]; };
+  // 가장 많이 말한 곳을 견주지 못한 지역(점검 화면의 ※)은 요금이 있는 곳끼리만 견준 것이라고 먼저 밝힌다
+  const only = '50평쯤 방 요금이 있는 곳끼리만 견주면', who = 'AI가 가장 많이 말한', p = h => won(near(h) * 2);
+  return [g.most ? g.won ? `${only} ${won(g.won)} 차이가 납니다` : `${only} AI가 많이 말한 ${g.kind === 'tie' ? '곳 중 하나가' : '곳이'} 가장 적게 듭니다` : g.won ? `${who} 곳보다 ${won(g.won)} 덜 드는 곳이 있습니다` : `${who} ${g.kind === 'tie' ? '곳 중 하나가' : '곳이'} 이미 가장 적게 듭니다`,
+    (g.won ? `${g.first.z} ${p(g.first)}, ${g.cheap.z} ${p(g.cheap)}.` : `${g.first.z} ${p(g.first)}.`) + (g.most ? ` AI ${g.most.n}개가 말한 ${josa(g.most.z.join(', '), '은/는')} 50평쯤 방의 요금이 없어 견주지 못했습니다. 그래서 점검 화면의 지역 수에는 세지 않았습니다.` : '')]; };
 const mid = a => { const s = [...a].sort((x, y) => x - y), n = s.length; return n ? (s[n - 1 >> 1] + s[n >> 1]) / 2 : 0; };
 console.assert(mid([4, 1, 3, 2]) === 2.5 && mid([3, 1, 2]) === 2);
 const low = h => h.r.length ? h.r[0][1] : 0;
@@ -376,7 +378,7 @@ page('index.html', '모실 곳: 장례식장 세 곳을 나란히, 가족이 함
 <ol class="steps"><li>전화하며 적고</li><li>방 없으면 다음 곳</li><li>가족이 이어 적기</li></ol>
 <p id="last" hidden><a href="index.html">지난번에 보던 비교 이어 보기</a> <span class="news"></span></p><p id="where" aria-live="polite"></p>
 </header>
-<section class="less"><h2>AI 1위보다 덜 드는 곳이 있는 지역</h2><ul>${gaps.filter(g => g.won && !g.most).sort((a, b) => b.won - a.won).slice(0, 4).map(g => `<li><a href="${g.r.slug}.html"><span>${esc(g.r.label)}</span> <b>${won(g.won)}</b> 덜 드는 곳</a></li>`).join('')}</ul><p class="sub">견준 지역 ${pure}곳 가운데 차이가 큰 네 곳입니다. 다른 지역은 위에서 찾으면 바로 나옵니다. AI 1위는 AI가 가장 많이 말한 곳입니다. 50평쯤 방 이틀 치 빈소 요금으로 견줬습니다. ${link(CAT, 'GenRank.com 장례식장')}${wk(week)}</p></section>
+<section class="less"><h2>AI 1위보다 덜 드는 곳이 있는 지역</h2><ul>${gaps.filter(g => g.won && !g.most).sort((a, b) => b.won - a.won).slice(0, 4).map(g => `<li><a href="${g.r.slug}.html"><span>${esc(g.r.label)}</span> <b>${won(g.won)}</b> 덜 드는 곳</a></li>`).join('')}</ul><p class="sub">${out.length}개 지역 가운데 AI 1위의 요금까지 견줄 수 있는 ${pure}곳에서 차이가 큰 네 곳입니다. 나머지 ${out.length - pure}곳은 50평쯤 방의 요금이 모자라 세지 않았습니다. 다른 지역도 위에서 찾으면 나옵니다. AI 1위는 AI가 가장 많이 말한 곳입니다. 50평쯤 방 이틀 치 빈소 요금으로 견줬습니다. ${link(CAT, 'GenRank.com 장례식장')}${wk(week)}</p></section>
 <section id="demo"><details><summary>예시로 수원 세 곳 펼쳐 보기</summary><p class="sub">${esc(why(start)[0])} ${link(qurl(start), 'AI 답 원문')}${wk(start.week)} <a href="${start.slug}.html">수원 전체 보기</a></p>${board(first)}</details></section>
 <section class="kept"><ul id="kept-list"></ul><details class="how"><summary>미리 알아 두기</summary><p>부모님 계신 지역의 세 곳을 지금 저장해 두면, 필요한 날 여기서 바로 엽니다. 열 때마다 새로 받은 요금으로 다시 계산합니다.</p><p class="sub">지역을 찾아 “미리 알아 두기”를 누르세요. 이 휴대폰의 이 브라우저에만 남습니다. 가족과 함께 두려면 “가족에게 보내기”를 쓰세요.</p></details></section>
 <details class="all"><summary>지역 질문 ${out.length}개에서 고르기</summary><nav aria-label="지역">${out.map(r => `<a href="${r.slug}.html">${esc(r.label)}</a>`).join('')}</nav></details>

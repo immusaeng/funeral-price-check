@@ -74,6 +74,8 @@ assert(!cut(data.halls.find(h => h.n === '아주대학교병원장례식장')), 
 const check = read('check.html'), head = /지역 (\d+곳 중 \d+곳)에/.exec(check)[1]; assert(!read('index.html').includes(head), '첫 화면에는 지역 수를 앞세우지 않는다');
 // 첫 화면의 'AI 1위보다 덜 드는' 금액은 그 지역 화면 맨 위의 금액과 같다
 const less = [...read('index.html').matchAll(/<li><a href="([\w-]+)\.html"><span>[^<]*<\/span> <b>(.*?)<\/b> 덜 드는 곳/g)]; assert(less.length === 4 && less.every(([, s, w]) => read(s + '.html').replace(/<\/?strong[^>]*>/g, '').includes(`AI가 가장 많이 말한 곳보다 ${w} 덜 드는 곳이 있습니다`)), '지역 금액');
+// 점검 화면에서 ※로 세지 않은 지역은 그 지역 화면에서도 단정하지 않는다
+for (const [, s] of read('check.html').matchAll(/<div class="part"[^>]*><a href="([\w-]+)\.html"/g)) assert(read(s + '.html').includes('요금이 있는 곳끼리만 견주면') && !/AI가 (가장 )?많이 말한 곳보다|이미 가장 적게/.test(read(s + '.html').split('<h2')[0]), s + ' ※ 지역 단정');
 assert(/울산전문장례식장[^.]*평수가 없어/.test(read('ulsan.html').replace(/<[^>]+>/g, '')), '평수가 없는 곳은 평수가 없다고 적는다');
 // 합계 한 줄은 모두가 공개한 항목만 더한다
 { const a = { k: 'a', z: '가', r: [['', 3e5, 50]], m: 1e5, s: 3000 }, b = { ...a, k: 'b', z: '나', s: 0 }; assert(sum([a], OPT).includes('가 110만 원.')); assert(/가 80만 원, 나 80만 원\. 안치료까지 더한 값이라 빈소 요금만 견준 차이와 다릅니다\. 음식값은 공개하지 않은/.test(sum([a, b], OPT))); assert(/합계를 내지 않았/.test(sum([{ ...a, m: 0 }, b], OPT))); }
