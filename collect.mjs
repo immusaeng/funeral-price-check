@@ -18,6 +18,10 @@ async function get(path) {
 }
 const write = (f, o) => { fs.mkdirSync(f.replace(/[^/]+$/, ''), { recursive: true }); fs.writeFileSync(f, JSON.stringify(o)); };
 
+// 요청은 하루 100회까지(0시 KST에 풀림)이고 새 주에는 한 번에 거의 다 쓴다. 오늘 끝까지 받은 자료가 있으면 다시 받지 않는다
+const kst = t => new Date(t).toLocaleDateString('sv', { timeZone: 'Asia/Seoul' }), got = fs.existsSync('data/updated.json') && JSON.parse(fs.readFileSync('data/updated.json')).at;
+if (got && kst(got) === kst(Date.now())) { console.log('오늘 이미 받은 자료를 씁니다', got); process.exit(); }
+
 const regions = await get('/regions?language=ko');
 write('data/regions.json', regions);
 const slugs = regions.regions.filter(r => r.leaves.some(l => l.key === 'services-care-funeral' && l.published)).map(r => r.slug);

@@ -147,7 +147,7 @@ const out = J('data/snapshots/' + week + '/results.json').results.map(q => {
       const h = homes[home(row.row)], park = +h.park || null;
       if (x.won) { if (!h.pay.some(y => y[0] === models[i])) h.pay.push([models[i], x.won, x.kind, slug]); continue; }
       if (!h.quotes.some(y => y[1] === x.text && y[2] === x.tag)) h.quotes.push([models[i], x.text, x.tag, x.bad, slug]);
-      if (x.cars && !(/이상/.test(x.text) && park >= x.cars) && !h.cars.some(y => y[0] === models[i])) h.cars.push([models[i], x.cars, slug]);
+      if (x.cars && !(x.least && park >= x.cars[1]) && !h.cars.some(y => y[0] === models[i])) { const [lo, hi] = x.cars; h.cars.push([models[i], Math.min(Math.max(park, lo), hi), slug, ...(lo < hi ? [`${lo.toLocaleString()}~${hi.toLocaleString()}대`] : [])]); } // 범위로 말했으면 정부 숫자에 가장 가까운 쪽으로 견준다
     }
     for (const m of text.matchAll(/\[([^\]]+)\]\(https:\/\/map\.naver\.com\/p\/entry\/place\/(\d+)/g)) { const x = resolve(m[1], local); if (x.row && !x.outside) homes[home(x.row)].place = m[2]; }
   });
@@ -212,7 +212,7 @@ const page = (file, title, desc, body, { image = 'og.png', attr = '' } = {}) => 
 <link rel="preload" href="${up}look/hahmlet.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${up}style.css">
 </head>
-<body data-root="${up}" data-week="${out[0].week}"${attr}>
+<body data-root="${up}" data-week="${out[0].week}" data-got="${updated}"${attr}>
 ${symbol}
 <main>
 <p class="none" id="fail" role="alert" hidden></p>

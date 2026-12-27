@@ -3,7 +3,7 @@ import { compare, dot, preview, counted, guide, talk, fwd, line, esc, josa, much
 const $ = id => document.getElementById(id), root = document.body.dataset.root;
 fetch(root + 'status.json', { cache: 'no-store' }).then(r => r.json()).then(s => {
   if (s.ok) return;
-  $('fail').textContent = `${s.date}에 ${s.reason}에 실패했습니다. 지금 보이는 것은 이전에 받은 자료입니다. 전화로 다시 확인하세요.`; $('fail').hidden = false;
+  $('fail').textContent = `${s.date} 자동 갱신에서 ${s.reason}에 실패했습니다. 지금 보이는 AI 답은 ${document.body.dataset.got}에 받은 자료입니다.`; $('fail').hidden = false;
 }).catch(() => {});
 $('stale').hidden = Date.now() - Date.parse(document.body.dataset.week) <= 10 * 864e5;
 

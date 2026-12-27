@@ -34,7 +34,18 @@ export function pay(s) {
   const m = !a && s.match(/(?:1일|하루)[^.,|\d]{0,14}(\d[\d,.]*)\s*(만)?\s*원부터/), x = a || m, w = x && num(x[1], x[2]);
   return w >= 1e5 && w <= 5e6 ? [w, a ? 'avg' : 'min'] : null;
 }
-export function sayings(text, names) { // names: 이 답변에 나온 이름 → [{ name, text, tag, bad, cars }]
+// 전체 주차 대수로 말한 것 → { cars: [적게, 많게], least }. 상주 차 몇 대까지 무료라는 말은 전체가 아니라서 뺀다. least: "몇 대 이상"이나 "무료 주차 몇 대"는 전체가 더 많아도 틀린 말이 아니다
+export function lots(s) {
+  if (!/주차/.test(s)) return null;
+  const N = '(\\d{1,3}(?:,\\d{3})+|\\d+)', v = x => +x.replace(/,/g, '');
+  for (const m of s.matchAll(new RegExp(`(?:${N} *대? *[~∼～–-] *)?${N} *여?(대|면)(?!학)`, 'g'))) {
+    if (/(상주|유족|유가족)[^,.\d]{0,12}$/.test(s.slice(0, m.index))) continue;
+    const hi = v(m[2]), lo = m[1] ? v(m[1]) : hi;
+    return { cars: lo < hi ? [lo, hi] : [hi, hi], least: /이상/.test(s) || /무료 ?주차(?!장)[^,.\d]{0,8}$/.test(s.slice(0, m.index)) };
+  }
+  return null;
+}
+export function sayings(text, names) { // names: 이 답변에 나온 이름 → [{ name, text, tag, bad, cars, least }]
   const res = names.map(n => [n, at(n)]), out = [];
   let cur = null;
   for (const raw of text.split('\n')) {
@@ -61,15 +72,17 @@ export function sayings(text, names) { // names: 이 답변에 나온 이름 →
       s = s.replace(/^\s*(은|는|이|가|과|와|의|의 경우,?|내\))(?= )|^[.,·|: )]+/, '').replace(/^.{0,30}?0\d{1,2}-\d{3,4}-\d{4}\s*[.,·]?\s*/, '').trim()
         .replace(/^(특징 및 추천 이유|이용 팁 및 주의점|규모 및 주의사항|추천 대상|특징|추천 이유|장점|주차 공간|규모 및 시설|시설 및 규모|시설|위치|참고|비고)\s*[:.]\s*/, '').trim();
       if (/^같(은|이) |^[^가-힣A-Za-z0-9(“"]|^(내|에서|로|까지|부터|에|을|를|이며|인)[ ).]|^\S{0,3}[)\]’~]/.test(s) || s.length < 10 || s.length > 170 || ADVICE.test(s) || HALL.test(s.replace(/대학병원|종합병원|병원 (내|부설|직영|이용)|장례식장 (내|뒤|앞|건물|중)|병원에서/g, '')) && !/^(이|본) /.test(s) && /[가-힣]{2,}(병원|장례식장|의료원|국화원|백합원)/.test(s)) continue;
-      const cars = s.match(/주차/) && s.match(/(\d{1,3}(?:,\d{3})+|\d+) *여?(대|면)(?!학)/), minus = MINUS.test(s);
+      const cars = lots(s), minus = MINUS.test(s);
       if (!cars && !minus && !PLUS.test(s)) continue;
-      const l = judge(s); if (l.some(([tag, bad]) => bad !== 2 || cars && tag === '주차')) for (const [tag, bad] of l) out.push({ name: cur.name, text: s, tag, bad, cars: cars && tag === '주차' ? +cars[1].replace(/,/g, '') : 0 });
+      const l = judge(s); if (l.some(([tag, bad]) => bad !== 2 || cars && tag === '주차')) for (const [tag, bad] of l) out.push({ name: cur.name, text: s, tag, bad, ...(cars && tag === '주차' ? cars : {}) });
     }
   }
   return out;
 }
 const t = sayings('- **가나병원 장례식장 (중구)**\n  - 특징: 주차 공간이 넓습니다. 약 300대 주차 가능\n- **다라병원 장례식장**\n  - 시설이 깨끗합니다.\n\n### 팁\n- 주차가 편리한 곳이 좋습니다.', ['가나병원 장례식장']);
-console.assert(t.length === 2 && t[1].cars === 300 && t.every(x => x.name === '가나병원 장례식장'), t);
+console.assert(t.length === 2 && t[1].cars[0] === 300 && t.every(x => x.name === '가나병원 장례식장'), t);
 const j = s => judge(s).join(' ');
 console.assert(j('주차 공간이 넓은 것이 장점이지만, 대중교통 접근성은 다소 떨어집니다.') === '주차,0 교통,1' && j('주차 746대, 빈소 8실') === '주차,2 시설,2' && j('빈소 6개실, 안치 8구, 주차 200대') === '시설,2 주차,2' && j('주차 관련 혜택이 있음') === '주차,0' && j('무료 주차') === '주차,0' && j('25평형부터 110평형까지 있고') === '시설,2' && j('건물 관리와 음식 평판이 우수하고 시설이 깨끗하다') === '음식,0 시설,0' && j('민간 시설보다 비용 부담이 적은 편입니다.') === '비용,0' && j('주차장은 넓지만 혼잡합니다.') === '주차,1', j('주차 공간이 넓은 것이 장점이지만, 대중교통 접근성은 다소 떨어집니다.'));
 console.assert(pay('빈소 5개, 빈소료 평균 900,000원').join() === '900000,avg' && pay('1일 최저 비용이 59만원부터 시작').join() === '590000,min' && !pay('예상 총비용은 81만~774만 원') && pay('빈소 평균 비용은 56만 원 정도')[0] === 560000);
+{ const l = s => { const x = lots(s); return x && x.cars.join('~') + (x.least ? '+' : ''); };
+  console.assert(!l('상주 차량 7대까지 무료 주차를 지원하며 조문객은 1시간 무료입니다.') && !l('상주용 차량 7대 무료 주차 및 동문 할인') && !l('상주 무료주차 3대 지원') && l('병원 주차장에 약 700대 주차할 수 있으며 상주 차량 3대는 무료입니다.') === '700~700' && l('주차 환경(약 150~190대 수용 및 무료 주차)') === '150~190' && l('공식 안내상 무료 주차는 70대입니다.') === '70~70+' && l('120대 규모의 무료 주차장') === '120~120' && l('525면 주차(1시간 무료)') === '525~525' && l('빈소 6곳(30~127평), 주차 1,000대') === '1000~1000', '주차 대수 예문'); }
