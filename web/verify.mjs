@@ -51,7 +51,7 @@ assert.deepEqual([topics('빈소 6개실'), topics('453대 주차 가능'), topi
 // 전화 질문 다섯 가지. 빈칸이나 깨진 값이 없어야 한다
 for (const h of data.halls) { const a = ask(h, OPT); assert.equal(a.length, 5); assert(!/undefined|NaN|Infinity|null/.test(a.join()), h.n + ' 질문 ' + a.join()); assert(a.every(q => q[3].every(x => x.length <= 24 && !/[|_]/.test(x))), h.n + ' 통화 답'); }
 { const h = data.halls.find(h => h.n === '경기도의료원 수원병원장례식장'), o = { ...OPT, memo: { [h.k]: ['있음', '요금표대로', '30대쯤', '', '', '큰딸'] } }; assert.equal(line(h, o), '경기도의료원 수원병원, 큰딸 통화: 빈 방 있음, 방 값 요금표대로, 주차 30대쯤');
-  assert(/다음으로 덜 드는 곳/.test(talk(h, { ...OPT, memo: { [h.k]: ['없음'] } }, 2, data.halls[0])), '방이 없으면 다음 곳'); for (let i = 0; i < 8; i++) assert(!/undefined|NaN/.test(talk(h, o, i, null)), '통화 화면 ' + i); }
+  assert(/다음으로 덜 드는 곳/.test(talk(h, { ...OPT, memo: { [h.k]: ['없음'] } }, 2, data.halls[0])), '방이 없으면 다음 곳'); assert(/남은 후보 중 덜 드는 곳[\s\S]*에 전화하기/.test(talk(h, { ...OPT, memo: { [h.k]: ['없음'] } }, 2, data.halls[0], null, 2)), '남은 후보 먼저'); for (let i = 0; i < 8; i++) assert(!/undefined|NaN/.test(talk(h, o, i, null)), '통화 화면 ' + i); }
 // AI 숫자가 정부 자료와 다른 곳은 그 장례식장 화면에 바로 나와야 한다
 for (const h of data.halls) assert.equal(checks(h).some(c => !c.ok), read(`h/${h.k}.html`).includes('class="alert"'), h.n + ' 다른 숫자 표시');
 console.log('AI가 한 말', lines + '문장, 두 갈래 이상', twice + '문장, 갈래 빠짐 0');
@@ -73,7 +73,7 @@ assert(!cut(data.halls.find(h => h.n === '아주대학교병원장례식장')), 
 // 앞세우는 숫자는 첫 화면과 점검 화면이 같고, 질문 화면의 이름 수를 모두 더하면 점검 화면의 이름 수다
 const check = read('check.html'), head = /지역 (\d+곳 중 \d+곳)에/.exec(check)[1]; assert(!read('index.html').includes(head), '첫 화면에는 지역 수를 앞세우지 않는다');
 // 첫 화면의 'AI 1위보다 덜 드는' 금액은 그 지역 화면 맨 위의 금액과 같다
-const less = [...read('index.html').matchAll(/<li><a href="([\w-]+)\.html"><span>[^<]*<\/span> <b>(.*?)<\/b> 덜 드는 곳/g)]; assert(less.length === 4 && less.every(([, s, w]) => read(s + '.html').includes(`AI가 가장 많이 말한 곳보다 ${w} 덜 드는 곳이 있습니다`)), '지역 금액');
+const less = [...read('index.html').matchAll(/<li><a href="([\w-]+)\.html"><span>[^<]*<\/span> <b>(.*?)<\/b> 덜 드는 곳/g)]; assert(less.length === 4 && less.every(([, s, w]) => read(s + '.html').replace(/<\/?strong[^>]*>/g, '').includes(`AI가 가장 많이 말한 곳보다 ${w} 덜 드는 곳이 있습니다`)), '지역 금액');
 assert(/울산전문장례식장[^.]*평수가 없어/.test(read('ulsan.html').replace(/<[^>]+>/g, '')), '평수가 없는 곳은 평수가 없다고 적는다');
 // 합계 한 줄은 모두가 공개한 항목만 더한다
 { const a = { k: 'a', z: '가', r: [['', 3e5, 50]], m: 1e5, s: 3000 }, b = { ...a, k: 'b', z: '나', s: 0 }; assert(sum([a], OPT).includes('가 110만 원.')); assert(/가 80만 원, 나 80만 원\. 안치료까지 더한 값이라 빈소 요금만 견준 차이와 다릅니다\. 음식값은 공개하지 않은/.test(sum([a, b], OPT))); assert(/합계를 내지 않았/.test(sum([{ ...a, m: 0 }, b], OPT))); }

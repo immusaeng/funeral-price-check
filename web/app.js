@@ -1,5 +1,5 @@
 // 모든 화면 공용: 비교판, 검색, 내 위치, 가족에게 보내기
-import { compare, dot, preview, counted, guide, talk, fwd, line, esc, josa, thrift, OPT, CARS } from './compare.mjs';
+import { compare, dot, preview, counted, guide, talk, fwd, line, esc, josa, much, thrift, OPT, CARS } from './compare.mjs';
 const $ = id => document.getElementById(id), root = document.body.dataset.root;
 fetch(root + 'status.json', { cache: 'no-store' }).then(r => r.json()).then(s => {
   if (s.ok) return;
@@ -43,17 +43,22 @@ if ($('board')) {
   // 셋이 차 있으면 자동으로 채운 곳, 없으면 가장 먼저 넣은 곳을 뺀다
   let auto = [...keys];
   const add = k => { auto = auto.filter(a => a !== k); o.full = o.full.filter(h => h.k !== k); if (keys.includes(k)) return; if (keys.length > 2) { const x = auto.find(a => keys.includes(a)) || keys[0]; keys = keys.filter(a => a !== x); } keys = [...keys, k]; };
-  // 빈 방이 없는 곳을 빼고, 같은 지역에서 고른 크기의 방이 다음으로 덜 드는 곳을 그 자리에 넣는다
+  // 빈 방이 없으면 비교에 남은 후보부터 권한다. 아직 전화하지 않은 곳이 먼저고, 그중 고른 크기의 방이 덜 드는 곳이다.
+  // 남은 후보가 없을 때만 같은 지역에서 다음으로 덜 드는 곳을 그 자리에 넣는다. → [다음 곳, 지역, 남은 후보 수]
   const swapped = {};
   const nextOf = k => {
+    const ans = x => o.memo[x]?.[0]?.trim(), rest = keys.filter(x => x !== k && ans(x) !== '없음'), calls = rest.filter(x => !ans(x)), left = (calls.length ? calls : rest).map(x => hall.get(x));
+    if (left.length) return [thrift(left, o.room)[0] || left[0], null, left.length];
     const h = hall.get(k), here = r => keys.filter(x => r.all.includes(x)).length, slug = document.body.dataset.region, r = data.regions.filter(r => r.all.includes(k)).sort((a, b) => (b.slug === slug) - (a.slug === slug) || here(b) - here(a))[0];
     const pool = r ? r.all.map(x => hall.get(x)) : data.halls.filter(x => x.g.split(' ')[0] === h.g.split(' ')[0]);
-    return [thrift(pool.filter(x => !keys.includes(x.k) && !o.full.includes(x) && x !== h), o.room)[0], r];
+    return [thrift(pool.filter(x => !keys.includes(x.k) && !o.full.includes(x) && x !== h), o.room)[0], r, 0];
   };
   const swap = k => {
-    const h = hall.get(k), [next, r] = nextOf(k);
+    const h = hall.get(k), [next, r, left] = nextOf(k);
     if (o.final === k) o.final = null;
     o.full = [...o.full.filter(x => x !== h), h];
+    delete swapped[k];
+    if (left) { keys = keys.filter(x => x !== k); o.note = `${josa(h.z, '을/를')} 뺐습니다. 남은 후보 ${next.z}에 전화해 보세요.`; return next; }
     if (next) { keys = keys.map(x => x === k ? next.k : x); swapped[k] = next.k; } else if (keys.length > 1) keys = keys.filter(x => x !== k);
     o.note = next ? `${josa(h.z, '을/를')} 빼고 ${r ? r.name : h.g.split(' ')[0]}에서 다음으로 덜 드는 ${josa(next.z, '을/를')} 넣었습니다.` : `이 지역에는 ${h.z} 대신 넣을 곳이 더 없습니다.`;
     return next;
@@ -93,7 +98,7 @@ if ($('board')) {
   const box = document.createElement('dialog'); box.id = 'talk'; box.setAttribute('aria-label', '통화하면서 적기'); document.body.append(box);
   let on, step;
   const put = v => { (o.memo[on] ||= Array(6).fill(''))[step === 6 ? 5 : step - 1] = v.replace(/[|_]/g, ' ').trim(); save(); };
-  const go = n => { step = n; box.innerHTML = talk(hall.get(on), o, step, step === 2 ? nextOf(on)[0] : null); box.scrollTop = 0; box.querySelector('h2').focus({ preventScroll: true }); };
+  const go = n => { step = n; box.innerHTML = talk(hall.get(on), o, step, ...(step === 2 ? nextOf(on) : [])); box.scrollTop = 0; box.querySelector('h2').focus({ preventScroll: true }); };
   const openTalk = (k, n) => { on = k; if (!box.open) box.showModal(); go(n); };
   box.addEventListener('close', () => { paint(); const m = $('memo-' + on); if (m) for (const x of board.querySelectorAll('.memo')) x.open = x === m; });
   box.addEventListener('submit', e => { e.preventDefault(); put(e.target.querySelector('input').value); go(fwd(step)); });
@@ -139,7 +144,9 @@ if ($('board')) {
   if ($('q')) {
     const norm = s => s.replace(/\s|\(.*?\)|주식회사|㈜/g, '').toLowerCase();
     let mine = 0;
-    const region = r => { keys = [...r.top]; auto = [...keys]; mine = 1; o.pick = {}; o.full = []; o.note = ''; paint(); const [a, ...b] = r.why.split('. '); $('where').innerHTML = `<b>${esc(r.name)}: ${esc(a.replace(/\.$/, ''))}</b> ${esc(b.join('. '))} <a href="${r.slug}.html">${esc(r.name)} 전체 보기</a>`; $('hits').replaceChildren(); $('q').value = ''; };
+    // 고른 세 곳이 차례로 떠오르게 하고 그 자리로 내려간다
+    const show = () => { board.className = 'fresh'; $('q').blur(); $('where').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
+    const region = r => { keys = [...r.top]; auto = [...keys]; mine = 1; o.pick = {}; o.full = []; o.note = ''; paint(); const [a, ...b] = r.why.split('. '); $('where').innerHTML = `<b>${esc(r.name)}: ${much(a.replace(/\.$/, ''))}</b> ${esc(b.join('. '))} <a href="${r.slug}.html">${esc(r.name)} 전체 보기</a>`; $('hits').replaceChildren(); $('q').value = ''; show(); };
     $('q').addEventListener('input', async () => {
       if (!data && $('q').value) $('hits').innerHTML = '<p>장례식장 목록을 불러오는 중입니다.</p>';
       await ready; const v = norm($('q').value); if (!v) return $('hits').replaceChildren();

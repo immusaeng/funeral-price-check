@@ -13,7 +13,15 @@
 !web/app.js
 !web/style.css
 !web/og.png
+!web/look/
+!web/look/*.woff2
+!web/look/*.webp
+!web/look/LICENSE.txt
 !web/site/
+!web/site/look/
+!web/site/look/*.woff2
+!web/site/look/*.webp
+!web/site/look/LICENSE.txt
 !web/site/h/
 !web/site/q/
 !web/site/og/

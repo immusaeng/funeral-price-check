@@ -5,6 +5,8 @@
 export const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const won = n => n >= 10000 ? (Math.round(n / 1000) / 10).toLocaleString('ko-KR') + '만 원' : n.toLocaleString('ko-KR') + '원';
 // 그 말이 나온 GenRank.com 질문 화면
+// 지역의 차이 금액을 크게: '…곳보다 48만 원 덜 드는 곳이…'
+export const much = s => esc(s).replace(/보다 ([\d.,]+(?:만 )?원) /, '보다 <strong class="much">$1</strong> ');
 export const Q = slug => 'https://www.genrank.com/ko-kr/q/services-care-funeral--' + slug;
 export const day = d => `${+d.slice(5, 7)}월 ${+d.slice(8)}일`;
 // AI에서 온 숫자와 말 옆에는 언제나 측정 주를 적는다
@@ -103,13 +105,13 @@ export const ask = (h, o) => { const r = roomOf(h, o), c = checks(h).find(c => !
     less && !h.l ? ['감면', `${josa(less[0], '은/는')} 감면이나 할인이 있다고 했습니다. 우리도 받을 수 있나요`, '예: 주소지 확인 뒤 가능', ['받을 수 있음', '받을 수 없음']] : h.l ? ['주민 할인', '공개 요금표에 지역 주민 요금이 따로 있습니다. 고인 주소로 받을 수 있나요', '예: 받을 수 있음', ['받을 수 있음', '받을 수 없음']] : h.m ? ['안치료', `공개 요금표에 안치료는 하루 ${won(h.m)}부터입니다. 지금도 같나요`, '예: 같음', ['같음', '다름']] : ['안치료', '안치료가 공개되지 않았습니다. 하루 얼마인가요', '예: 하루 9만 원', []]]; };
 // 가족에게 보낼 한 줄. 전화로 들은 답을 이어 붙인다
 export const line = (h, o) => { const a = (o.memo?.[h.k] || []).map(x => x?.trim() || ''), said = ask(h, o).map(([n], i) => a[i] && `${n} ${a[i]}`).filter(Boolean); return `${h.z}${a[5] ? `, ${a[5]} 통화` : ' 통화'}: ${said.join(', ') || '아직 적은 답 없음'}`; };
-// 통화 중 화면. 질문을 하나씩 크게 보이고 답은 눌러서 적는다. step: 0 전화, 1~5 질문, 6 전화한 사람, 7 보내기. next: 방이 없을 때 대신 넣을 곳
+// 통화 중 화면. 질문을 하나씩 크게 보이고 답은 눌러서 적는다. step: 0 전화, 1~5 질문, 6 전화한 사람, 7 보내기. next: 방이 없을 때 전화할 다음 곳, left: 비교에 남은 후보 수(0이면 next는 비교 밖에서 새로 넣는 곳)
 // 꼭 물을 것은 빈 방과 방 값 둘이다. 나머지 셋(3~5)은 통화가 길어질 때만 이어 묻는다
 export const fwd = n => n === 2 ? 6 : n + 1;
-export const talk = (h, o, step, next) => { const q = ask(h, o), a = o.memo?.[h.k] || [], n = step === 6 ? 5 : step - 1, none = step === 2 && a[0]?.trim() === '없음', big = (t, d, on) => `<button type="button" class="big${on ? ' on' : ''}" ${d}>${esc(t)}</button>`;
+export const talk = (h, o, step, next, r, left) => { const q = ask(h, o), a = o.memo?.[h.k] || [], n = step === 6 ? 5 : step - 1, none = step === 2 && a[0]?.trim() === '없음', big = (t, d, on) => `<button type="button" class="big${on ? ' on' : ''}" ${d}>${esc(t)}</button>`;
   const own = hint => `<form><label>${hint[0]}<input maxlength="24" value="${esc(a[n])}" placeholder="${esc(hint[1])}"></label><button>다음</button></form>`;
   return `<header><b>${esc(h.z)}</b><button type="button" data-go="x">닫기</button></header>` + (step === 0 ? `<h2 tabindex="-1">전화해서<br>빈 방부터<br>물어보세요</h2><p>방이 없으면 다음 곳을 바로 보여 줍니다. 들은 답은 가족이 이어 적을 수 있습니다.</p>${h.t ? `<a class="big call" data-go="1" href="tel:${h.t.replace(/[^\d+]/g, '')}"><span>전화 걸기</span> ${esc(h.t)}</a>` : '<p class="none">전화번호 미공개</p>'}${big('이미 통화 중', 'data-go="1"')}${h.hp ? '<p>병원 대표번호일 수 있습니다. 받으면 장례식장으로 연결해 달라고 하세요.</p>' : ''}`
-    : none ? `<h2 tabindex="-1">빈 방이<br>없습니다</h2>${next ? `<p>다음으로 덜 드는 곳</p>${big(`${josa(next.z, '으로/로')} 바꾸기`, 'data-swap')}` : '<p>이 지역에는 대신 넣을 곳이 더 없습니다.</p>'}${big('그래도 계속 묻기', 'data-go="3"')}`
+    : none ? `<h2 tabindex="-1">빈 방이<br>없습니다</h2>${next ? `<p>${left > 1 ? '남은 후보 중 덜 드는 곳' : left ? '남은 후보' : '이 지역에서 다음으로 덜 드는 곳'}${cost(next, o) ? `. ${base(next, o)} ${won(cost(next, o))}` : ''}</p>${big(left ? `${next.z}에 전화하기` : `${josa(next.z, '으로/로')} 바꾸기`, 'data-swap')}` : '<p>이 지역에는 대신 넣을 곳이 더 없습니다.</p>'}${big('그래도 계속 묻기', 'data-go="3"')}`
     : step === 7 ? `<h2 tabindex="-1">가족에게<br>이렇게 보냅니다</h2><p class="line1">${esc(line(h, o))}</p>${big('가족에게 보내기', 'data-go="send"')}<p>받은 가족은 이 답 아래에 이어 적습니다.</p>${big('여기로 정하기', 'data-go="pick"', o.final === h.k)}`
     : step === 6 ? `<h2 tabindex="-1">누가<br>통화했나요</h2>${['큰딸', '큰아들', '막내', '배우자'].map(x => big(x, `data-a="${x}"`, a[5] === x)).join('')}${own(['다른 사람', '예: 둘째'])}<button type="button" class="else" data-go="3">아직 통화 중이면 세 가지 더 묻기</button>`
     : `<p class="step">${step < 3 ? `${step} / 2` : `더 묻기 ${step - 2} / 3`}</p><h2 tabindex="-1">${esc(n ? q[n][1] : q[n][1].split('. ')[0])}</h2>${n || !h.b ? '' : `<p>${esc(q[0][1].split('. ')[1])}</p>`}${q[n][3].map(x => big(x, `data-a="${esc(x)}"`, a[n] === x)).join('')}${own(['직접 적기', q[n][2]])}`)
@@ -138,7 +140,7 @@ const acts = (hs, o) => `<p class="acts2"><button type="button" id="send">가족
 // 한 번에 한 묶음만 펼친다. 같은 name의 details는 하나를 열면 나머지가 닫힌다. 접혀 있어도 결론 한 줄은 보인다
 export const fold = (id, cls, title, sum, body, open) => `<details class="fold ${cls}" name="fold" id="f-${id}"${open ? ' open' : ''}><summary><h2>${title}</h2><span>${sum}</span></summary>${body}</details>`;
 // 세 곳 요약: 한 곳이 한 줄. 금액, 빈소 몫 주차, 말한 AI 수
-export const cards = (hs, o, up = '') => `<table class="top"><thead><tr><th>장례식장</th><th>${o.room}평쯤 ${LONG(o)}</th><th>주차</th><th>AI</th></tr></thead><tbody>${hs.map((h, i) => { const r = roomOf(h, o); return `<tr class="c${i}"><td><a href="${up}h/${h.k}.html">${esc(h.z)}</a></td><td>${r ? `<b>${won(cost(h, o))}</b> <small>${r[2] ? r[2] + '평' : '평수 미공개'}</small>` : '미공개'}</td><td>${share(h) == null ? '미공개' : torn(h) ? '엇갈림' : `약 ${share(h)}대`}</td><td>${h.c || h.j ? `<a href="${esc(h.c ? h.c[2] : h.j[0])}" aria-label="AI ${h.c ? h.c[1] : h.j[1]}개 중 ${h.c ? h.c[0] : 0}개가 말함">${h.c ? h.c[0] : 0}/${h.c ? h.c[1] : h.j[1]}</a>` : '없음'}</td></tr>`; }).join('')}</tbody></table>`;
+export const cards = (hs, o, up = '') => `<table class="top"><thead><tr><th>장례식장</th><th>${o.room}평쯤 ${LONG(o)}</th><th>주차</th><th>AI</th></tr></thead><tbody>${hs.map((h, i) => { const r = roomOf(h, o); return `<tr class="c${i}"><td>${o.final === h.k ? '<i class="lit" role="img" aria-label="정한 곳"></i>' : ''}<a href="${up}h/${h.k}.html">${esc(h.z)}</a></td><td>${r ? `<b>${won(cost(h, o))}</b> <small>${r[2] ? r[2] + '평' : '평수 미공개'}</small>` : '미공개'}</td><td>${share(h) == null ? '미공개' : torn(h) ? '엇갈림' : `약 ${share(h)}대`}</td><td>${h.c || h.j ? `<a href="${esc(h.c ? h.c[2] : h.j[0])}" aria-label="AI ${h.c ? h.c[1] : h.j[1]}개 중 ${h.c ? h.c[0] : 0}개가 말함">${h.c ? h.c[0] : 0}/${h.c ? h.c[1] : h.j[1]}</a>` : '없음'}</td></tr>`; }).join('')}</tbody></table>`;
 // 조문객에게 보낼 안내문. 링크를 열지 않아도 되도록 글로 다 적는다. 이름과 시각은 주소에도 서버에도 남기지 않는다
 export const guide = (h, g = {}) => ['[조문 안내]', g.who?.trim() && `고인과 상주: ${g.who.trim()}`, `빈소: ${h.n}${g.room?.trim() ? ' ' + g.room.trim() : ''}`, `주소: ${h.a.replace(/ *\(.*?\)/g, '')}`, h.t && `전화: ${h.t}`, g.out?.trim() && `발인: ${g.out.trim()}`,
   `주차: ${h.p == null || torn(h) ? '주차 대수는 장례식장에 확인해 주세요.' : `전체 ${h.p.toLocaleString()}대를 빈소 ${h.b || '여러 '}곳이 함께 씁니다.${share(h) != null && share(h) < 50 ? ' 붐비면 자리가 모자랄 수 있습니다.' : ''}`}`].filter(Boolean).join('\n');
