@@ -1,7 +1,7 @@
 // 세 곳 나란히 보기. build.mjs(첫 HTML)와 app.js(고를 때마다)가 같은 함수를 쓴다
 // 장례식장 h: { k, n 이름, z 짧은 이름, g 지역, a 주소, t 전화, r [[호실, 하루 요금, 평|0]], e 요금 안내, l 주민 요금 안내, i 분향실 값만 있으면 1, o 주민 요금만 있으면 1, p 주차|null, b 빈소 수, f [식당, 매점, 유족대기실, 장애인편의], m 안치 하루, s 육개장 1인분,
 //   q [[AI, 말, 갈래, 0 좋은 말|1 아쉬운 말|2 사실만, 질문]], c [부른 AI, 물은 AI, 주소, 측정일, GenRank.com에 이름이 나뉘어 있으면 [[이름, 주소]]]|null, v 방문자 리뷰 주소, w [[AI, 주차 대수, 질문]], u [[AI, 하루 빈소료, avg|min, 질문]], j [지역 질문 주소, AI 수] (물었지만 말하지 않은 곳),
-//   hp 병원 장례식장이면 1 }
+//   hp 병원 장례식장이면 1, y 빈소 말고 드는 돈(모양은 extra.mjs 머리말) }
 export const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const won = n => n >= 10000 ? (Math.round(n / 1000) / 10).toLocaleString('ko-KR') + '만 원' : n.toLocaleString('ko-KR') + '원';
 // 그 말이 나온 GenRank.com 질문 화면
@@ -13,7 +13,8 @@ export const day = d => `${+d.slice(5, 7)}월 ${+d.slice(8)}일`;
 export const dot = d => `${+d.slice(5, 7)}.${+d.slice(8)} 측정`;
 export const wk = d => d ? ` <small class="wk">${dot(d)}</small>` : '';
 export const CARS = [30, 50, 100];
-export const OPT = { days: 2, room: 50, cars: 50, memo: {} };
+export const EAT = [50, 100, 200];
+export const OPT = { days: 2, room: 50, cars: 50, eat: 100, memo: {} };
 // 주차장은 다른 빈소와 나눠 쓴다. 모든 빈소가 찼을 때 한 곳에 돌아오는 칸
 export const share = h => h.p != null && h.b ? Math.floor(h.p / h.b) : null;
 // 고른 크기에 가장 가까운 방. 평수를 적지 않은 곳은 요금 순서로 작은·중간·큰 방을 고른다
@@ -96,26 +97,49 @@ export const checkList = list => ['빈소료', '주차'].map(k => { const l = li
 const odd = (h, k) => checks(h).filter(c => c.k === k && !c.ok).map(c => `<small class="odd">${esc(josa(c.ai, '은/는'))} ${c.said}${/원$/.test(c.said) ? '이라고' : '라고'} 했습니다. 정부 자료와 다릅니다. <a href="${Q(c.q)}">AI 답 원문</a>${wk(c.at)}</small>`).join('');
 // AI가 빈소 비용의 감면이나 할인이 있다고 한 말. 주차나 동문 혜택은 빼고, 사실인지는 전화로 묻는다
 export const cut = h => phrases(h.q).find(p => (/감면/.test(p[1]) || (/할인/.test(p[1]) && !/동문|주차/.test(p[1]))) && p[3].some(t => t[0] === '비용'));
-// 전화로 물을 것 다섯 가지 → [[짧은 이름, 질문, 입력 예시, 통화 중에 누를 답]]. 그곳의 공개 자료에 있는 숫자로 만든다. 답은 o.memo[k]의 0~4에, 전화한 사람은 5에 적고 주소의 # 뒤에 담아 가족에게 보낸다
+// 전화로 물을 것 다섯 가지 → [[짧은 이름, 질문, 입력 예시, 통화 중에 누를 답]]. 그곳의 공개 자료에 있는 숫자로 만든다. 답은 o.memo[k]의 0~4에, 전화한 사람은 5에, 빈소 말고 드는 돈 네 가지(MORE)는 6~9에 적고 주소의 # 뒤에 담아 가족에게 보낸다
 export const ask = (h, o) => { const r = roomOf(h, o), c = checks(h).find(c => !c.ok), size = r && (r[2] ? r[2] + '평' : r[0]) + ' 방', less = cut(h), sizes = h.r.map(x => x[2]).filter(Boolean), min = Math.min(...sizes), max = Math.max(...sizes);
   return [['빈 방', `오늘 빈 방이 있나요${h.b ? `. 등록된 빈소는 ${h.b}곳입니다` : ''}`, r?.[2] ? `예: ${r[2]}평 방 있음` : '예: 있음', ['있음', '없음']],
     r ? ['방 값', `요금표의 ${size}은 하루 ${won(r[1])}, 삼일장 이틀 치면 ${won(r[1] * 2)}입니다. 이대로 받나요`, '예: 맞음, 이틀 치', ['요금표대로', '다름']] : ['방 값', '요금표가 공개되지 않았습니다. 50평쯤 방은 하루 얼마이고 삼일장이면 며칠 치를 받나요', '예: 48만 원, 이틀 치', []],
     c ? [c.k, `${josa(c.ai, '은/는')} ${c.k} ${c.said}, 정부 자료는 ${c.real}입니다. 어느 쪽이 맞나요`, '예: 정부 자료가 맞음', ['AI 숫자가 맞음', '정부 자료가 맞음', '둘 다 아님']] : ['주차', h.p != null ? `주차 ${h.p.toLocaleString()}대를 빈소 ${h.b || '여러 '}곳${h.hp ? '과 병원이 함께' : '이 나눠'} 씁니다. 우리 조문객은 몇 대까지 되나요` : '주차 대수가 공개되지 않았습니다. 몇 대까지 되나요', '예: 30대', ['30대쯤', '50대쯤', '100대쯤']],
     ['맞는 방', `${sizes.length ? `공개된 방은 ${min === max ? min : `${min}~${max}`}평입니다. ` : ''}조문객이 100명쯤이면 몇 평 방이 맞나요`, '예: 50평', [...new Set([30, 50, 80].map(n => sizes.length ? sizes.reduce((a, b) => Math.abs(b - n) < Math.abs(a - n) ? b : a) : n))].map(n => n + '평')],
     less && !h.l ? ['감면', `${josa(less[0], '은/는')} 감면이나 할인이 있다고 했습니다. 우리도 받을 수 있나요`, '예: 주소지 확인 뒤 가능', ['받을 수 있음', '받을 수 없음']] : h.l ? ['주민 할인', '공개 요금표에 지역 주민 요금이 따로 있습니다. 고인 주소로 받을 수 있나요', '예: 받을 수 있음', ['받을 수 있음', '받을 수 없음']] : h.m ? ['안치료', `공개 요금표에 안치료는 하루 ${won(h.m)}부터입니다. 지금도 같나요`, '예: 같음', ['같음', '다름']] : ['안치료', '안치료가 공개되지 않았습니다. 하루 얼마인가요', '예: 하루 9만 원', []]]; };
+// 빈소 말고 드는 돈 네 가지. 요금표에 없으면 전화로 들은 값을 적는다 → [이름, 무엇, 요금표 값의 열쇠, 물을 말, 입력 예시]
+export const MORE = [['한 끼', '밥 한 공기와 육개장 한 그릇', 'm', '한 사람 식사는 얼마인가요. 반찬은 따로인가요', '예: 7천 원, 반찬 따로'], ['제단 꽃', '영정 둘레를 꾸미는 꽃', 'a', '제단 꽃은 얼마부터 있나요', '예: 40만 원부터'], ['염습·입관', '고인을 씻기고 옷을 입혀 관에 모시는 일', 'd', '염습과 입관 비용은 얼마인가요. 입관실은 따로 받나요', '예: 30만 원, 입관실 포함'], ['영구차', '장례식장에서 화장장이나 장지까지', 'l', '화장장까지 영구차는 얼마인가요. 버스도 있나요', '예: 리무진 50만 원']];
+const told = (h, o) => MORE.map(([n], i) => [n, o.memo?.[h.k]?.[i + 6]?.trim()]).filter(x => x[1]);
 // 가족에게 보낼 한 줄. 전화로 들은 답을 이어 붙인다
-export const line = (h, o) => { const a = (o.memo?.[h.k] || []).map(x => x?.trim() || ''), said = ask(h, o).map(([n], i) => a[i] && `${n} ${a[i]}`).filter(Boolean); return `${h.z}${a[5] ? `, ${a[5]} 통화` : ' 통화'}: ${said.join(', ') || '아직 적은 답 없음'}`; };
+export const line = (h, o) => { const a = (o.memo?.[h.k] || []).map(x => x?.trim() || ''), said = ask(h, o).map(([n], i) => a[i] && `${n} ${a[i]}`).concat(told(h, o).map(x => x.join(' '))).filter(Boolean); return `${h.z}${a[5] ? `, ${a[5]} 통화` : ' 통화'}: ${said.join(', ') || '아직 적은 답 없음'}`; };
 // 통화 중 화면. 질문을 하나씩 크게 보이고 답은 눌러서 적는다. step: 0 전화, 1~5 질문, 6 전화한 사람, 7 보내기. next: 방이 없을 때 전화할 다음 곳, left: 비교에 남은 후보 수(0이면 next는 비교 밖에서 새로 넣는 곳)
 // 꼭 물을 것은 빈 방과 방 값 둘이다. 나머지 셋(3~5)은 통화가 길어질 때만 이어 묻는다
+const KIN = ['큰딸', '큰아들', '막내', '배우자'];
 export const fwd = n => n === 2 ? 6 : n + 1;
-export const talk = (h, o, step, next, r, left) => { const q = ask(h, o), a = o.memo?.[h.k] || [], n = step === 6 ? 5 : step - 1, none = step === 2 && a[0]?.trim() === '없음', big = (t, d, on) => `<button type="button" class="big${on ? ' on' : ''}" ${d}>${esc(t)}</button>`;
+// 맡은 사람이 있으면 누가 통화했는지는 묻지 않는다. apart: 다른 가족이 권해 받을 곳과 겹치지 않게 고른 다음 곳
+export const talk = (h, o, step, next, r, left, apart) => { const q = ask(h, o), a = o.memo?.[h.k] || [], n = step === 6 ? 5 : step - 1, none = step === 2 && a[0]?.trim() === '없음', big = (t, d, on) => `<button type="button" class="big${on ? ' on' : ''}" ${d}>${esc(t)}</button>`;
   const own = hint => `<form><label>${hint[0]}<input maxlength="24" value="${esc(a[n])}" placeholder="${esc(hint[1])}"></label><button>다음</button></form>`;
   return `<header><b>${esc(h.z)}</b><button type="button" data-go="x">닫기</button></header>` + (step === 0 ? `<h2 tabindex="-1">전화해서<br>빈 방부터<br>물어보세요</h2><p>방이 없으면 다음 곳을 바로 보여 줍니다. 들은 답은 가족이 이어 적을 수 있습니다.</p>${h.t ? `<a class="big call" data-go="1" href="tel:${h.t.replace(/[^\d+]/g, '')}"><span>전화 걸기</span> ${esc(h.t)}</a>` : '<p class="none">전화번호 미공개</p>'}${big('이미 통화 중', 'data-go="1"')}${h.hp ? '<p>병원 대표번호일 수 있습니다. 받으면 장례식장으로 연결해 달라고 하세요.</p>' : ''}`
-    : none ? `<h2 tabindex="-1">빈 방이<br>없습니다</h2>${next ? `<p>${left > 1 ? '남은 후보 중 덜 드는 곳' : left ? '남은 후보' : '이 지역에서 다음으로 덜 드는 곳'}${cost(next, o) ? `. ${base(next, o)} ${won(cost(next, o))}` : ''}</p>${big(left ? `${next.z}에 전화하기` : `${josa(next.z, '으로/로')} 바꾸기`, 'data-swap')}` : '<p>이 지역에는 대신 넣을 곳이 더 없습니다.</p>'}${big('그래도 계속 묻기', 'data-go="3"')}`
-    : step === 7 ? `<h2 tabindex="-1">가족에게<br>이렇게 보냅니다</h2><p class="line1">${esc(line(h, o))}</p>${big('가족에게 보내기', 'data-go="send"')}<p>받은 가족은 이 답 아래에 이어 적습니다.</p>${big('여기로 정하기', 'data-go="pick"', o.final === h.k)}`
-    : step === 6 ? `<h2 tabindex="-1">누가<br>통화했나요</h2>${['큰딸', '큰아들', '막내', '배우자'].map(x => big(x, `data-a="${x}"`, a[5] === x)).join('')}${own(['다른 사람', '예: 둘째'])}<button type="button" class="else" data-go="3">아직 통화 중이면 세 가지 더 묻기</button>`
+    : none ? `<h2 tabindex="-1">빈 방이<br>없습니다</h2>${next ? `<p>${apart ? '다른 가족과 겹치지 않는 다음 곳' : left > 1 ? '남은 후보 중 덜 드는 곳' : left ? '남은 후보' : '이 지역에서 다음으로 덜 드는 곳'}${cost(next, o) ? `. ${base(next, o)} ${won(cost(next, o))}` : ''}</p>${big(left || apart ? `${next.z}에 전화하기` : `${josa(next.z, '으로/로')} 바꾸기`, 'data-swap')}` : '<p>이 지역에는 대신 넣을 곳이 더 없습니다.</p>'}${big('그래도 계속 묻기', 'data-go="3"')}`
+    : step === 7 ? `<h2 tabindex="-1">가족에게<br>이렇게 보냅니다</h2><p class="line1">${esc(line(h, o))}</p>${big('가족에게 보내기', 'data-go="send"')}<p>받은 가족은 이 답 아래에 이어 적습니다.</p>${big('여기로 정하기', 'data-go="pick"', o.final === h.k)}${o.who?.[h.k] ? '<button type="button" class="else" data-go="3">아직 통화 중이면 세 가지 더 묻기</button>' : ''}`
+    : step === 6 ? `<h2 tabindex="-1">누가<br>통화했나요</h2>${KIN.map(x => big(x, `data-a="${x}"`, a[5] === x)).join('')}${own(['다른 사람', '예: 둘째'])}<button type="button" class="else" data-go="3">아직 통화 중이면 세 가지 더 묻기</button>`
     : `<p class="step">${step < 3 ? `${step} / 2` : `더 묻기 ${step - 2} / 3`}</p><h2 tabindex="-1">${esc(n ? q[n][1] : q[n][1].split('. ')[0])}</h2>${n || !h.b ? '' : `<p>${esc(q[0][1].split('. ')[1])}</p>`}${q[n][3].map(x => big(x, `data-a="${esc(x)}"`, a[n] === x)).join('')}${own(['직접 적기', q[n][2]])}`)
     + (step ? `<footer><button type="button" data-go="${none ? 1 : step === 6 ? 2 : step - 1}">이전</button>${step < 7 && !none ? `<button type="button" data-go="${fwd(step)}">건너뛰기</button>` : ''}</footer>` : ''); };
+// 나눠 걸기: 한 곳씩 누가 전화할지 고르고(step 0~), 마지막에 나눈 것을 보고 보낸다. 맡은 사람은 o.who[k]에 담는다
+export const crew = (hs, o) => hs.filter(h => o.who?.[h.k]);
+export const deal = (hs, o, step) => { const h = hs[step], l = crew(hs, o), big = (t, d, on) => `<button type="button" class="big${on ? ' on' : ''}" ${d}>${esc(t)}</button>`;
+  return `<header><b>나눠 걸기</b><button type="button" data-go="x">닫기</button></header>` + (h ? `<p class="step">${step + 1} / ${hs.length}</p><h2 tabindex="-1">${esc(h.z)}에<br>누가 전화할까요</h2>${KIN.map(x => big(x, `data-w="${x}"`, o.who?.[h.k] === x)).join('')}<form><label>다른 사람<input maxlength="10" value="${esc(o.who?.[h.k])}" placeholder="예: 둘째"></label><button>다음</button></form>`
+    : `<h2 tabindex="-1">${l.length ? '이렇게<br>나눴습니다' : '맡은 사람이<br>없습니다'}</h2>${l.length ? `<ul class="crew">${l.map(h => `<li><b>${esc(o.who[h.k])}</b> ${esc(h.z)}</li>`).join('')}</ul>${big('가족 대화방에 보내기', 'data-go="send"')}<p>받은 가족의 화면 맨 위에 자기가 걸 곳이 나옵니다.</p>` : ''}`)
+    + `<footer>${step ? `<button type="button" data-go="${step - 1}">이전</button>` : '<span></span>'}${h ? `<button type="button" data-go="${step + 1}">건너뛰기</button>` : ''}</footer>`; };
+// 가족 대화방에 보낼 글. 링크를 열지 않아도 누가 어디에 거는지 보인다
+export const plan = (hs, o) => ['장례식장에 나눠 전화해요. 빈 방이 있는지부터 물어봐 주세요.', ...crew(hs, o).map(h => `${o.who[h.k]}: ${h.z}${h.t ? ' ' + h.t : ''}`)].join('\n');
+// 받은 화면 맨 위: 당신이 걸 곳. 누구인지 모르면 이름을 먼저 고르고, 제 몫이 끝나면 나머지 가족의 형편을, 모두 끝나면 방이 있는 곳 중 덜 드는 곳을 보인다
+export const duty = (hs, o) => { const l = crew(hs, o), f = hs.find(h => h.k === o.final);
+  if (f) return `<section class="duty"><h2>정한 곳</h2><strong><i class="lit"></i>${esc(f.z)}</strong><p>${cost(f, o) ? `${base(f, o)} ${won(cost(f, o))}. ` : ''}${parking(f, o)}</p><button type="button" class="big call" data-tell>가족에게 알리기</button><button type="button" class="drop" data-pick="${f.k}">정한 것 취소</button></section>`;
+  if (!l.length) return '';
+  const got = h => o.memo?.[h.k]?.[0]?.trim(), names = [...new Set(l.map(h => o.who[h.k]))], me = names.includes(o.me) && o.me, now = me && l.find(h => o.who[h.k] === me && !got(h)), rest = l.filter(h => h !== now);
+  const list = (t, x) => x.length ? `<h3>${t}</h3><ul class="crew">${x.map(h => `<li><b>${esc(o.who[h.k])}</b> ${esc(h.z)} <span>${got(h) ? '빈 방 ' + esc(got(h)) : '아직 답 없음'}</span></li>`).join('')}</ul>` : '', not = '<button type="button" class="drop" data-me="">다른 사람으로 보기</button>', note = o.joined ? '<p class="sub">이 휴대폰에 적어 둔 답과 합쳤습니다.</p>' : '';
+  if (l.every(got)) { const ok = l.filter(h => got(h) !== '없음'), best = thrift(ok, o.room)[0] || ok[0]; return `<section class="duty"><h2>모두 통화했습니다</h2>${best ? `<p>${ok.length > 1 ? '빈 방이 있는 곳 중 덜 드는 곳' : '빈 방이 있는 곳'}</p><strong>${esc(best.z)}</strong><p>${cost(best, o) ? `${base(best, o)} ${won(cost(best, o))}. ` : ''}${parking(best, o)}</p><button type="button" class="big call" data-pick="${best.k}">여기로 정하기</button>` : '<p>빈 방이 있는 곳이 없습니다.</p>'}${me ? '<button type="button" class="big" data-tell>가족에게 답 보내기</button>' : ''}${list('들은 답', l)}${note}</section>`; }
+  if (!me) return `<section class="duty"><h2>당신이 걸 곳</h2><p>내 이름을 누르세요.</p>${names.map(n => `<button type="button" class="big" data-me="${esc(n)}"><span>${esc(n)}</span> <small>${esc(l.filter(h => o.who[h.k] === n).map(h => h.z).join(', '))}</small></button>`).join('')}${note}</section>`;
+  return `<section class="duty">${now ? `<p class="you">${esc(me)} 님</p><h2>당신이 걸 곳</h2><strong>${esc(now.z)}</strong><p>${cost(now, o) ? `${base(now, o)} ${won(cost(now, o))}. ` : ''}${parking(now, o)}</p>${now.t ? `<a class="big call" data-call="${now.k}" href="tel:${now.t.replace(/[^\d+]/g, '')}"><span>전화 걸기</span> <span>${esc(now.t)}</span></a>` : '<p class="none">전화번호 미공개</p>'}<button type="button" class="big" data-call="${now.k}" data-at="1">이미 통화 중</button>`
+    : `<h2>당신 몫은 끝났습니다</h2><p>답을 보내야 다른 가족 화면에도 보입니다.</p><button type="button" class="big call" data-tell>가족에게 답 보내기</button>`}${list(now ? '다른 가족이 걸 곳' : '나눠 건 곳', rest)}${note}${not}</section>`; };
 const TAGS = ['주차', '교통', '비용', '시설', '음식'];
 const tally = (h, tag) => { const p = phrases(h.q); return [0, 2, 1].map(b => [COUNT[b], p.filter(x => x[3].some(t => t[0] === tag && t[1] === b)).length]).filter(x => x[1]).map(x => x.join(' ') + '문장').join(', ') || '없음'; };
 
@@ -123,14 +147,14 @@ const tally = (h, tag) => { const p = phrases(h.q); return [0, 2, 1].map(b => [C
 export const NOPARK = '주차 대수 미공개';
 export const parking = (h, o) => share(h) == null ? NOPARK : torn(h) ? '주차 대수가 엇갈림. 전화로 확인' : `빈소 몫 약 ${share(h)}대${h.hp ? '(병원 이용객과 함께 씀)' : ''}${share(h) < o.cars ? `. 조문 차 ${o.cars}대면 ${o.cars - share(h)}대 모자람` : ''}`;
 const base = (h, o) => { const r = roomOf(h, o); return r ? `${r[2] ? r[2] + '평 방' : '평수 미공개'} ${LONG(o)} 요금` : ''; };
-export const counted = (h, o) => { const n = (o.memo?.[h.k] || []).slice(0, 5).filter(x => x?.trim()).length, who = o.memo?.[h.k]?.[5]?.trim(); return n ? `${who ? who + ', ' : ''}답 ${n}개` : '아직 적지 않음'; };
+export const counted = (h, o) => { const n = (o.memo?.[h.k] || []).filter((x, i) => i !== 5 && x?.trim()).length, who = o.memo?.[h.k]?.[5]?.trim(); return n ? `${who ? who + ', ' : ''}답 ${n}개` : o.who?.[h.k] ? `${o.who[h.k]} 님이 걸 곳` : '아직 적지 않음'; };
 const tel = h => h.t ? `<a class="tel" data-call="${h.k}" href="tel:${h.t.replace(/[^\d+]/g, '')}"><span>${esc(h.z)}에 전화</span> <span>${esc(h.t)}</span></a>` : '<span class="none">전화번호 미공개</span>';
 const decide = (h, o, many) => `<button type="button" class="pick" data-pick="${h.k}" aria-pressed="${o.final === h.k}">${o.final === h.k ? '정한 곳. 누르면 취소' : '여기로 정하기'}</button>${many ? `<button type="button" class="drop" data-drop="${h.k}" aria-label="${esc(h.n)}, 후보에서 지우기">후보에서 지우기</button>` : ''}`;
 // GenRank.com에 이름이 둘 이상으로 나뉘어 있는 곳은 모두 잇는다
 export const split = l => `GenRank.com에는 ${l.length}개 이름으로 나뉘어 있습니다: ${l.map(([n, u]) => `<a href="${esc(u)}">${esc(n)}</a>`).join(' ')}`;
 // 가족이 받을 화면: 누가 어디에 전화해 무엇을 들었는지. 보내기 전에 미리 보고, 받은 사람에게는 맨 위에 그대로 나온다
 const heard = (h, o) => (o.memo?.[h.k] || []).some(x => x?.trim());
-export const preview = (hs, o) => `<h2>가족이 보낸 장례식장 비교</h2><ul>${hs.map((h, i) => `<li class="c${i}"><b>${esc(h.z)}</b>${o.final === h.k ? ' <strong class="final">정한 곳</strong>' : ''}<p>${cost(h, o) ? `${won(cost(h, o))}, ${base(h, o)}` : '요금 미공개'}</p><p>${parking(h, o)}</p>${heard(h, o) ? `<p class="ans call"><span>전화한 사람</span> ${esc(o.memo[h.k][5]?.trim() || '적지 않음')}${h.t ? `<br><span>전화한 곳</span> <b class="num">${esc(h.t)}</b>` : ''}</p>` : ''}${ask(h, o).map(([name], n) => o.memo?.[h.k]?.[n]?.trim() ? `<p class="ans"><span>${name}</span> ${esc(o.memo[h.k][n])}</p>` : '').join('')}</li>`).join('')}</ul>${o.full?.length ? `<p class="ans"><span>빈 방 없음</span> ${o.full.map(h => esc(h.z)).join(', ')}</p>` : ''}`;
+export const preview = (hs, o) => `<h2>가족이 보낸 장례식장 비교</h2><ul>${hs.map((h, i) => `<li class="c${i}"><b>${esc(h.z)}</b>${o.final === h.k ? ' <strong class="final">정한 곳</strong>' : ''}<p>${cost(h, o) ? `${won(cost(h, o))}, ${base(h, o)}` : '요금 미공개'}</p><p>${parking(h, o)}</p>${heard(h, o) ? `<p class="ans call"><span>전화한 사람</span> ${esc(o.memo[h.k][5]?.trim() || o.who?.[h.k] || '적지 않음')}${h.t ? `<br><span>전화한 곳</span> <b class="num">${esc(h.t)}</b>` : ''}</p>` : o.who?.[h.k] ? `<p class="ans"><span>걸 사람</span> ${esc(o.who[h.k])}</p>` : ''}${ask(h, o).map(([name], n) => o.memo?.[h.k]?.[n]?.trim() ? `<p class="ans"><span>${name}</span> ${esc(o.memo[h.k][n])}</p>` : '').join('')}${told(h, o).map(([n, v]) => `<p class="ans"><span>${n}</span> ${esc(v)}</p>`).join('')}</li>`).join('')}</ul>${o.full?.length ? `<p class="ans"><span>빈 방 없음</span> ${o.full.map(h => esc(h.z)).join(', ')}</p>` : ''}`;
 const memos = (hs, o) => hs.map((h, i) => { const f = ask(h, o).map(([, q, hint], n) => `<label>${esc(q)}<input data-memo="${h.k}" data-n="${n}" maxlength="24" value="${esc(o.memo?.[h.k]?.[n])}" placeholder="${esc(hint)}"></label>`);
   return `<details class="memo c${i}" name="memo" id="memo-${h.k}"${i ? '' : ' open'}><summary>${esc(h.z)}<span data-count="${h.k}">${counted(h, o)}</span></summary>${tel(h)}<div class="picks"><button type="button" class="pick" data-call="${h.k}">통화하면서 적기</button><button type="button" class="pick none" data-full="${h.k}" aria-label="${esc(h.n)}, 빈 방이 없어 다른 곳으로 바꾸기">방 없으면 다음 곳</button></div><details class="how" id="ask-${h.k}"><summary>직접 적기: 두 가지 먼저, 세 가지 더</summary>${f.join('')}<label>전화한 사람<input data-memo="${h.k}" data-n="5" maxlength="24" value="${esc(o.memo?.[h.k]?.[5])}" placeholder="예: 큰딸"></label></details>${decide(h, o, hs.length > 2)}</details>`; }).join('');
 // 빈 방이 없어 뺀 곳. 되돌릴 수 있다
@@ -141,6 +165,18 @@ const acts = (hs, o) => `<p class="acts2"><button type="button" id="send">가족
 export const fold = (id, cls, title, sum, body, open) => `<details class="fold ${cls}" name="fold" id="f-${id}"${open ? ' open' : ''}><summary><h2>${title}</h2><span>${sum}</span></summary>${body}</details>`;
 // 세 곳 요약: 한 곳이 한 줄. 금액, 빈소 몫 주차, 말한 AI 수
 export const cards = (hs, o, up = '') => `<table class="top"><thead><tr><th>장례식장</th><th>${o.room}평쯤 ${LONG(o)}</th><th>주차</th><th>AI</th></tr></thead><tbody>${hs.map((h, i) => { const r = roomOf(h, o); return `<tr class="c${i}"><td>${o.final === h.k ? '<i class="lit" role="img" aria-label="정한 곳"></i>' : ''}<a href="${up}h/${h.k}.html">${esc(h.z)}</a></td><td>${r ? `<b>${won(cost(h, o))}</b> <small>${r[2] ? r[2] + '평' : '평수 미공개'}</small>` : '미공개'}</td><td>${share(h) == null ? '미공개' : torn(h) ? '엇갈림' : `약 ${share(h)}대`}</td><td>${h.c || h.j ? `<a href="${esc(h.c ? h.c[2] : h.j[0])}" aria-label="AI ${h.c ? h.c[1] : h.j[1]}개 중 ${h.c ? h.c[0] : 0}개가 말함">${h.c ? h.c[0] : 0}/${h.c ? h.c[1] : h.j[1]}</a>` : '없음'}</td></tr>`; }).join('')}</tbody></table>`;
+// 빈소 말고 드는 돈: 네 가지를 한 가지씩, 한 곳이 한 줄. 요금표에 있는 가장 낮은 값이다. 견줄 잣대로 전국 요금표의 보통 값을 함께 적는다
+const span = (a, b) => a === b ? won(a) : `${won(a).replace(/ 원$/, '')}~${won(b)}`;
+export function more(hs, o) {
+  const v = { m: h => h.y?.m && [won(h.y.m[0] * o.eat), `한 사람 ${won(h.y.m[0])}${h.y.m[1] ? '. 밥, 국, 반찬이 한 상' : ''}`], a: h => h.y?.a && [won(h.y.a[0]) + (h.y.a[1] > h.y.a[0] ? '부터' : ''), h.y.a[1] > h.y.a[0] ? `가장 큰 것은 ${won(h.y.a[1])}` : ''],
+    d: h => h.y?.d ? [won(h.y.d), h.y.i ? `입관실 사용료 ${won(h.y.i[0])}도 요금표에 있음${h.y.i[1] ? '(상조로 할 때)' : ''}` : ''] : h.y?.i && ['', `입관실 사용료 ${won(h.y.i[0])}만 요금표에 있음`],
+    l: h => (h.y?.l || h.y?.b) && [[h.y.l && `리무진 ${won(h.y.l[0])}`, h.y.b && `버스 ${won(h.y.b[0])}`].filter(Boolean).join('<br>'), [...new Set([h.y.l?.[1], h.y.b?.[1]].filter(Boolean))].join(' / ')] };
+  const at = (k, f) => { const l = hs.map(f).filter(Boolean); return l.length > 1 ? `${k} ${span(Math.min(...l), Math.max(...l))}` : ''; }, norm = o.typ, usual = k => { const t = norm?.[k]; return t && `${span(t[1], t[2])}(${t[0]}곳의 가운데 절반)`; };
+  const sum = [at('염습·입관', h => h.y?.d), at('제단 꽃', h => h.y?.a?.[0]), at('한 끼', h => h.y?.m?.[0])].filter(Boolean).slice(0, 2).join(', ') || '요금표에 없는 것은 전화로 물어 적기';
+  return fold('more', 'more4', '식사, 꽃, 염습·입관, 영구차', sum, `${MORE.map(([n, what, k, q, hint], i) => `<section><h3>${n}${k === 'd' ? ' <small>(장례지도사가 하는 일)</small>' : ''}</h3><p class="sub">${what}${norm ? `. 전국에서 보통 ${k === 'l' ? `리무진 ${usual('l')}, 버스 ${usual('b')}` : usual(k)}` : ''}</p>${k === 'm' ? `<div class="set"><span role="group" aria-label="조문객 수">${EAT.map(x => `<button type="button" data-set="eat" data-v="${x}" aria-pressed="${o.eat === x}">${x}명</button>`).join('')}</span></div>` : ''}
+${hs.map((h, c) => { const [a, b] = v[k](h) || []; return `<div class="cost1 c${c}"><b class="nm">${esc(h.z)}</b>${a ? `<strong>${a}</strong>` : `<input data-memo="${h.k}" data-n="${i + 6}" maxlength="24" value="${esc(o.memo?.[h.k]?.[i + 6])}" placeholder="요금표에 없음. 듣고 적기" aria-label="${esc(h.z)} ${n}, 전화로 들은 값. ${hint}">`}${b ? `<small>${esc(b)}</small>` : ''}</div>`; }).join('')}${hs.every(h => v[k](h)?.[0]) ? '' : `<p class="sub">전화로 물을 말: “${q}”</p>`}</section>`).join('')}
+<p class="sub">요금표에 적힌 가장 낮은 값입니다. 한 끼에 반찬, 고기, 떡은 들어 있지 않습니다. 영구차는 거리에 따라 달라 금액 옆에 요금표의 기준을 그대로 옮겼습니다. 상조에 들었다면 염습·입관을 하는 장례지도사와 영구차가 상품에 들어 있는지 먼저 확인하세요.</p>`);
+}
 // 조문객에게 보낼 안내문. 링크를 열지 않아도 되도록 글로 다 적는다. 이름과 시각은 주소에도 서버에도 남기지 않는다
 export const guide = (h, g = {}) => ['[조문 안내]', g.who?.trim() && `고인과 상주: ${g.who.trim()}`, `빈소: ${h.n}${g.room?.trim() ? ' ' + g.room.trim() : ''}`, `주소: ${h.a.replace(/ *\(.*?\)/g, '')}`, h.t && `전화: ${h.t}`, g.out?.trim() && `발인: ${g.out.trim()}`,
   `주차: ${h.p == null || torn(h) ? '주차 대수는 장례식장에 확인해 주세요.' : `전체 ${h.p.toLocaleString()}대를 빈소 ${h.b || '여러 '}곳이 함께 씁니다.${share(h) != null && share(h) < 50 ? ' 붐비면 자리가 모자랄 수 있습니다.' : ''}`}`].filter(Boolean).join('\n');
@@ -159,16 +195,18 @@ export function compare(hs, o, up = '') {
   const press = (k, list) => list.map(([v, s]) => `<button type="button" data-set="${k}" data-v="${v}" aria-pressed="${String(o[k]) === String(v)}">${s}</button>`).join('');
   const label = r => `${r[2] ? r[2] + '평 ' : ''}${won(r[1]).replace('만 원', '만')}${r[2] ? '' : ' ' + r[0]}`;
   const one = hs.length > 1 && new Set(hs.map(h => h.g)).size === 1, at = hs.find(h => h.c)?.c[3], quiet = hs.filter(h => !h.c && !h.j), nums = hs.flatMap(h => checks(h).map(c => [c, esc(h.z)])), lines = hs.reduce((n, h) => n + phrases(h.q).length, 0);
-  return `${o.shared ? `<section class="sent"><div class="view">${preview(hs, o)}</div><h3>이어서 전화하고 적어 주세요</h3>${gone(o)}${memos(hs, o)}${acts(hs, o)}</section>` : ''}${cards(hs, o, up)}
+  const share3 = hs.length > 1 ? `<button type="button" id="deal">${crew(hs, o).length ? '나눈 것 고치기, 다시 보내기' : '가족이 나눠 걸기'}</button>` : '';
+  return `${o.shared ? `${duty(hs, o)}<section class="sent"><div class="view">${preview(hs, o)}</div><h3>이어서 전화하고 적어 주세요</h3>${gone(o)}${memos(hs, o)}${share3}${acts(hs, o)}</section>` : ''}${cards(hs, o, up)}
 <div class="told"><p class="sub">주차는 전체 대수를 빈소 수로 나눈 한 빈소 몫, AI는 물은 AI 중 이곳을 말한 수입니다${wk(at)}.</p>${hs.map(h => [h, checks(h).filter(c => !c.ok)]).filter(x => x[1].length).map(([h, l]) => `<p><a class="flag" href="${up}h/${h.k}.html">${esc(h.z)}: AI가 말한 ${[...new Set(l.map(c => c.k))].join('·')}와 정부 자료가 다름</a></p>`).join('')}${one ? `<p class="sub">${['', '', '두', '세'][hs.length]} 곳 모두 ${esc(hs[0].g)}에 있습니다.</p>` : `<p class="sub">${hs.map(h => `${esc(h.z)}(${esc(h.g)})`).join(', ')}</p>`}${quiet.length ? `<p class="gov">${quiet.length === hs.length ? '이 지역은 AI에 묻지 않아 정부 공개 자료로만 비교합니다.' : `${quiet.map(h => esc(h.z)).join(', ')}: AI에 묻지 않은 지역이라 정부 공개 자료로만 비교합니다.`}</p>` : ''}</div>
-${o.shared ? '' : fold('call', 'ask', '전화하고 적기', '방 없으면 다음 곳, 답은 가족이 이어 적기', `${gone(o)}${memos(hs, o)}
+${o.shared ? '' : fold('call', 'ask', '전화하고 적기', '한 곳씩 나눠 걸고, 방 없으면 다음 곳', `${gone(o)}${share3}${memos(hs, o)}
 <details class="how" id="peek"><summary>가족이 받을 화면 미리 보기</summary><div class="sent view">${preview(hs, o)}</div></details>`, 1)}
 ${fold('cost', 'cost', `${SPAN[o.days]} 빈소 요금`, t.cost, `<div class="set"><span role="group" aria-label="방 크기">${press('room', [[30, '30평쯤'], [50, '50평쯤'], [80, '80평쯤']])}</span></div>
 <label class="tick"><input type="checkbox" data-set="days"${o.days === 3 ? ' checked' : ''}>사흘 치로 보기</label><p class="sub tip">삼일장은 이틀 치로 셉니다. 전화해 보니 사흘 치를 받는다고 하면 켜세요.</p>
 ${cols(h => { const r = roomOf(h, o); return r ? `${blocks(cost(h, o) / 1e5, max)}<strong>${won(cost(h, o))}</strong><select data-room="${h.k}" aria-label="${esc(h.n)} 방 고르기. 평수와 하루 요금">${h.r.map((x, i) => `<option value="${i}"${x === r ? ' selected' : ''}>${esc(label(x))}</option>`).join('')}</select>${odd(h, '빈소료')}${r[2] ? '' : '<small>평수 미공개</small>'}${[h.e, h.l, h.i ? '분향실 값만 있음. 접객실은 따로일 수 있음' : ''].filter(Boolean).map(s => `<small>${s}</small>`).join('')}${h.m || h.s ? `<dl>${h.m ? `<dt>안치 ${LONG(o)}</dt><dd>${won(h.m * o.days)}</dd>` : ''}${h.s ? `<dt>육개장 100그릇</dt><dd>${won(h.s * 100)}</dd>` : ''}</dl>` : ''}` : '<p class="none">요금 미공개. 전화로 물어보세요.</p>'; }, 1)}
 ${sum(hs, o)}
 ${(l => l.length ? `<details class="how" id="how-cut"><summary>AI가 말한 감면 ${l.length}곳</summary>${l.map(([h, p]) => `<p class="sub"><b>${esc(h.z)}</b> AI가 말한 감면: “${esc(p[1])}” <a href="${Q(p[2])}">${esc(p[0])}의 답</a>${wk(h.c?.[3])}<br>받을 수 있는지 전화로 확인하세요.</p>`).join('')}</details>` : '')(hs.map(h => [h, cut(h)]).filter(x => x[1]))}
-<details class="how" id="how-cost"><summary>한 칸은 10만 원, 빈소 임대료만. 계산 방법</summary><p class="sub">총 장례비가 아닙니다. 고르는 칸의 금액은 하루 요금입니다. 고른 크기에 가장 가까운 방끼리 견줍니다. 삼일장은 이틀 치로 셉니다. 요금표에 삼일장 값을 따로 적은 곳들이 그렇게 받습니다. 사흘 치를 받는 곳도 있으니 전화로 확인하세요.</p></details>`)}
+<details class="how" id="how-cost"><summary>한 칸은 10만 원, 빈소 사용료만. 계산 방법</summary><p class="sub">총 장례비가 아닙니다. 고르는 칸의 금액은 하루 요금입니다. 고른 크기에 가장 가까운 방끼리 견줍니다. 삼일장은 이틀 치로 셉니다. 요금표에 삼일장 값을 따로 적은 곳들이 그렇게 받습니다. 사흘 치를 받는 곳도 있으니 전화로 확인하세요.</p></details>`)}
+${more(hs, o)}
 ${fold('cars', 'guests', '조문객 차를 댈 자리', t.cars, `<div class="set"><b>한꺼번에 오는 차</b><span role="group" aria-label="한꺼번에 오는 차">${press('cars', CARS.map(n => [n, n + '대']))}</span></div>
 ${cols(h => share(h) == null ? `<p class="none">${NOPARK}</p>` : `${lot(share(h), o.cars, tall)}<strong>빈소 몫<br>약 ${share(h)}대</strong><small>${torn(h) ? '정부 자료대로면 ' : ''}전체 ${h.p.toLocaleString()}대, 빈소 ${h.b}곳${h.hp ? '. 병원 이용객과 함께 씀' : ''}</small>${odd(h, '주차')}`, 1)}
 ${cols(h => `<p class="fac">${F.filter((_, i) => h.f[i]).join(', ') || '편의시설 미공개'}${F.some((_, i) => h.f[i]) ? ' 있음 ' : ''}${F.some((_, i) => !h.f[i]) && F.some((_, i) => h.f[i]) ? `<b>${F.filter((_, i) => !h.f[i]).join(', ')} 없음</b>` : ''}</p>`)}

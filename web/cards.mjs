@@ -29,7 +29,7 @@ const html = c => { const hs = c.halls || [], price = h => h.cost ? won(h.cost) 
   + (c.big ? `<div class="big"><b>${esc(c.big)}</b><p>${esc(c.sub)}</p></div>` : '')
   + (c.lines ? `<div class="lines${c.lines.length > 3 ? ' many' : ''}">${c.lines.map(([a, b]) => `<p><b>${esc(a)}</b><span>${esc(b)}</span></p>`).join('')}</div>` : '')
   + (hs.length === 1 ? hs.map(h => `<div class="one"><div>${h.cost ? h.blocks : ''}</div><b${h.cost ? '' : ' style="font-size:72px"'}>${price(h)}</b><span>${park(h)}</span></div>`).join('') : hs.map((h, i) => `<section class="row c${i}"><h2>${esc(h.n)}</h2><b${h.cost ? '' : ' style="font-size:52px"'}>${price(h)}</b><span>${park(h)}</span></section>`).join(''))
-  + `<footer>${c.id === 'check' ? '50평쯤 방 이틀 치 빈소 요금 기준. ' : c.id === 'index' || c.lines || c.vs ? '' : hs.length === 1 ? '삼일장 빈소 임대료(이틀 치, 50평쯤), 한 칸 10만 원. 주차는 대수 ÷ 빈소 수. ' : '삼일장 빈소 임대료(이틀 치, 50평쯤). 주차는 대수 ÷ 빈소 수. '}출처: GenRank.com, 보건복지부 2026-11-17</footer>`; };
+  + `<footer>${c.id === 'check' ? '질문: 장례식장 추천해 줘. ' : c.id === 'index' || c.lines || c.vs ? '' : hs.length === 1 ? '삼일장 빈소 사용료(이틀 치, 50평쯤), 한 칸 10만 원. 주차는 대수 ÷ 빈소 수. ' : '삼일장 빈소 사용료(이틀 치, 50평쯤). 주차는 대수 ÷ 빈소 수. '}출처: GenRank.com, 보건복지부 2026-11-17</footer>`; };
 
 // 바뀐 파일만 쓴다. 다른 프로그램이 파일을 잠깐 잡고 있으면 기다렸다 다시 쓴다
 export function put(file, data) {

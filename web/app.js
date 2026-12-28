@@ -1,5 +1,5 @@
 // 모든 화면 공용: 비교판, 검색, 내 위치, 가족에게 보내기
-import { compare, dot, preview, counted, guide, talk, fwd, line, esc, josa, much, thrift, OPT, CARS } from './compare.mjs';
+import { compare, dot, preview, counted, guide, talk, deal, plan, fwd, line, esc, josa, much, thrift, OPT, CARS, EAT } from './compare.mjs';
 const $ = id => document.getElementById(id), root = document.body.dataset.root;
 fetch(root + 'status.json', { cache: 'no-store' }).then(r => r.json()).then(s => {
   if (s.ok) return;
@@ -17,18 +17,34 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-shar
 document.addEventListener('click', e => { const d = e.target.closest('.fold>summary')?.parentElement; if (d) setTimeout(() => { if (d.open && d.getBoundingClientRect().top < 0) d.scrollIntoView(); }); });
 
 if ($('board')) {
-  const board = $('board'), url = new URL(location.href), o = { ...OPT, pick: {}, memo: {}, full: [], g: {}, shared: url.searchParams.get('s') === '1' };
+  if (new URLSearchParams(location.search).get('s') === '1') { document.body.classList.add('got', 'wait'); document.querySelector('.home')?.classList.remove('home'); } // 받은 화면에는 첫 화면 제목과 검색칸을 보이지 않는다
+  const board = $('board'), url = new URL(location.href), o = { ...OPT, pick: {}, memo: {}, who: {}, full: [], g: {}, shared: url.searchParams.get('s') === '1' };
   if (['2', '3'].includes(url.searchParams.get('d'))) o.days = +url.searchParams.get('d');
   if (['30', '50', '80'].includes(url.searchParams.get('r'))) o.room = +url.searchParams.get('r');
   if (CARS.includes(+url.searchParams.get('n'))) o.cars = +url.searchParams.get('n');
+  if (EAT.includes(+url.searchParams.get('e'))) o.eat = +url.searchParams.get('e');
   let keys = board.dataset.keys.split(','), hall = new Map(), data;
   // 전화로 들은 답은 서버로 가지 않는 # 뒤에 담는다
-  // #m=답&f=정한 곳&x=빈 방이 없어 뺀 곳
-  const memo = () => { const m = keys.map(k => (o.memo[k] || []).join('|')); const p = [m.some(x => x.replace(/\|/g, '')) && 'm=' + encodeURIComponent(m.join('_')), keys.includes(o.final) && 'f=' + o.final, o.full.length && 'x=' + o.full.map(h => h.k).join(',')].filter(Boolean); return p.length ? '#' + p.join('&') : ''; };
+  // #m=답&f=정한 곳&x=빈 방이 없어 뺀 곳&a=맡은 사람&i=나눠 건 묶음 번호
+  const memo = () => { const m = keys.map(k => (o.memo[k] || []).join('|')); const p = [m.some(x => x.replace(/\|/g, '')) && 'm=' + encodeURIComponent(m.join('_')), keys.includes(o.final) && 'f=' + o.final, o.full.length && 'x=' + o.full.map(h => h.k).join(','), keys.some(k => o.who[k]) && 'a=' + encodeURIComponent(keys.map(k => o.who[k] || '').join('_')) + '&i=' + o.id].filter(Boolean); return p.length ? '#' + p.join('&') : ''; };
   const save = () => {
-    const p = new URLSearchParams({ c: keys.join(','), d: o.days, r: o.room, n: o.cars, ...(Object.keys(o.pick).some(k => keys.includes(k)) ? { p: keys.map(k => o.pick[k] ?? '').join(',') } : {}) });
+    const p = new URLSearchParams({ c: keys.join(','), d: o.days, r: o.room, n: o.cars, ...(o.eat !== OPT.eat ? { e: o.eat } : {}), ...(Object.keys(o.pick).some(k => keys.includes(k)) ? { p: keys.map(k => o.pick[k] ?? '').join(',') } : {}) });
     const q = '?' + p.toString().replaceAll('%2C', ',') + memo();
-    history.replaceState(null, '', q); try { localStorage.setItem('last', q); } catch {}
+    history.replaceState(null, '', q); try { localStorage.setItem('last', q); if (o.id) localStorage.setItem('fam', JSON.stringify({ i: o.id, q, u: o.me })); } catch {}
+  };
+  // 주소에서 비교를 읽는다. 받은 링크도, 이 휴대폰에 남은 같은 묶음도 이 함수로 읽는다
+  const read = q => {
+    const [s, f] = q.split('#'), p = new URLSearchParams(s), hash = new URLSearchParams(f), all = (p.get('c') || '').split(','), c = [...new Set(all)].filter(k => hall.has(k)).slice(0, 3), memo = {}, who = {}, clean = (x, n) => x.replace(/[|_]/g, ' ').trim().slice(0, n);
+    (hash.get('m') || '').split('_').forEach((m, i) => { if (m && c.includes(all[i])) memo[all[i]] = m.split('|').slice(0, 10).map(x => x.slice(0, 24)); });
+    (hash.get('a') || '').split('_').forEach((n, i) => { if (clean(n, 10) && c.includes(all[i])) who[all[i]] = clean(n, 10); });
+    return { c, memo, who, final: c.includes(hash.get('f')) ? hash.get('f') : null, full: [...new Set((hash.get('x') || '').split(','))].filter(k => hall.has(k) && !c.includes(k)), id: /^[a-z0-9]{4,12}$/.test(hash.get('i')) ? hash.get('i') : '', pick: (p.get('p') || '').split(',').flatMap((v, i) => v !== '' && hall.get(all[i])?.r[+v] ? [[all[i], +v]] : []) };
+  };
+  // 같은 묶음의 답이 이 휴대폰에 있으면 받은 것과 합친다. 한쪽이 방이 없어 다음 곳으로 넘어갔으면 넘어간 쪽을 따른다
+  const join = (a, b) => {
+    const c = a.c.length === b.c.length ? a.c.map((k, i) => k !== b.c[i] && b.full.includes(k) && !a.full.includes(b.c[i]) ? b.c[i] : k) : a.c; if (new Set(c).size < c.length) return a;
+    const memo = {}, who = {}; let more = c.some((k, i) => k !== a.c[i]);
+    for (const k of c) { who[k] = a.who[k] || b.who[k]; const x = a.memo[k] || [], y = b.memo[k] || []; memo[k] = Array.from({ length: Math.max(x.length, y.length, 6) }, (_, n) => { if (!x[n]?.trim() && y[n]?.trim()) more = true; return x[n]?.trim() ? x[n] : y[n] || ''; }); }
+    return { ...a, c, memo, who, joined: more, final: a.final || (c.includes(b.final) ? b.final : null), full: [...new Set([...a.full, ...b.full])].filter(k => !c.includes(k)) };
   };
   const paint = (focus) => {
     const open = new Set([...board.querySelectorAll('details[open]')].map(d => d.id));
@@ -47,11 +63,17 @@ if ($('board')) {
   // 남은 후보가 없을 때만 같은 지역에서 다음으로 덜 드는 곳을 그 자리에 넣는다. → [다음 곳, 지역, 남은 후보 수]
   const swapped = {};
   const nextOf = k => {
+    // 나눠 거는 중이면 남은 후보는 다른 가족이 걸고 있다. 덜 드는 순서를 사람 수만큼 건너뛰며 나눠, 저마다 다른 곳을 권한다
+    if (o.who[k]) { const [pool, r] = around(k), n = keys.length, l = thrift(pool, o.room).filter((x, i) => i % n === keys.indexOf(k)), free = x => !keys.includes(x.k) && !o.full.includes(x), own = l.find(free); return [own || thrift(pool, o.room).find(free), r, 0, !!own]; }
     const ans = x => o.memo[x]?.[0]?.trim(), rest = keys.filter(x => x !== k && ans(x) !== '없음'), calls = rest.filter(x => !ans(x)), left = (calls.length ? calls : rest).map(x => hall.get(x));
     if (left.length) return [thrift(left, o.room)[0] || left[0], null, left.length];
+    const [pool, r] = around(k);
+    return [thrift(pool.filter(x => !keys.includes(x.k) && !o.full.includes(x) && x.k !== k), o.room)[0], r, 0];
+  };
+  // 그곳이 있는 지역의 장례식장 전체
+  const around = k => {
     const h = hall.get(k), here = r => keys.filter(x => r.all.includes(x)).length, slug = document.body.dataset.region, r = data.regions.filter(r => r.all.includes(k)).sort((a, b) => (b.slug === slug) - (a.slug === slug) || here(b) - here(a))[0];
-    const pool = r ? r.all.map(x => hall.get(x)) : data.halls.filter(x => x.g.split(' ')[0] === h.g.split(' ')[0]);
-    return [thrift(pool.filter(x => !keys.includes(x.k) && !o.full.includes(x) && x !== h), o.room)[0], r, 0];
+    return [r ? r.all.map(x => hall.get(x)) : data.halls.filter(x => x.g.split(' ')[0] === h.g.split(' ')[0]), r];
   };
   const swap = k => {
     const h = hall.get(k), [next, r, left] = nextOf(k);
@@ -59,11 +81,11 @@ if ($('board')) {
     o.full = [...o.full.filter(x => x !== h), h];
     delete swapped[k];
     if (left) { keys = keys.filter(x => x !== k); o.note = `${josa(h.z, '을/를')} 뺐습니다. 남은 후보 ${next.z}에 전화해 보세요.`; return next; }
-    if (next) { keys = keys.map(x => x === k ? next.k : x); swapped[k] = next.k; } else if (keys.length > 1) keys = keys.filter(x => x !== k);
+    if (next) { keys = keys.map(x => x === k ? next.k : x); swapped[k] = next.k; if (o.who[k]) { o.who[next.k] = o.who[k]; delete o.who[k]; } } else if (keys.length > 1) keys = keys.filter(x => x !== k);
     o.note = next ? `${josa(h.z, '을/를')} 빼고 ${r ? r.name : h.g.split(' ')[0]}에서 다음으로 덜 드는 ${josa(next.z, '을/를')} 넣었습니다.` : `이 지역에는 ${h.z} 대신 넣을 곳이 더 없습니다.`;
     return next;
   };
-  const back = k => { const h = hall.get(k); o.full = o.full.filter(x => x !== h); o.note = ''; if (keys.includes(k)) return; if (keys.includes(swapped[k])) keys = keys.map(x => x === swapped[k] ? k : x); else add(k); };
+  const back = k => { const h = hall.get(k); o.full = o.full.filter(x => x !== h); o.note = ''; if (keys.includes(k)) return; const s = swapped[k]; if (keys.includes(s)) { keys = keys.map(x => x === s ? k : x); if (o.who[s]) { o.who[k] = o.who[s]; delete o.who[s]; } } else add(k); };
   // 다시 열 때 알리는 한 줄: 저장한 곳이 이번 주 AI 답에 새로 나왔거나 빠졌는지, 없으면 그 지역에서 몇 곳이 바뀌었는지
   const news = q => {
     const ks = (new URLSearchParams(q.split('#')[0]).get('c') || '').split(','), r = data?.regions.filter(r => r.mv && ks.every(k => r.all.includes(k))).sort((a, b) => a.all.length - b.all.length)[0]; if (!r) return '';
@@ -87,38 +109,50 @@ if ($('board')) {
   const slow = setTimeout(() => { $('fail').textContent = '전국 자료를 불러오는 중입니다. 지금 보이는 비교는 그대로 쓸 수 있습니다.'; $('fail').hidden = false; }, 3000);
   const ready = fetch(root + 'halls.json').then(r => { if (!r.ok) throw Error(r.status); return r.json(); }).then(d => {
     clearTimeout(slow); if ($('fail').textContent.startsWith('전국')) $('fail').hidden = true;
-    data = d; o.fires = d.fires; hall = new Map(d.halls.map(h => [h.k, h])); drawKept(); if ($('last') && !$('last').hidden) $('last').lastElementChild.textContent = news(last);
-    const c = (url.searchParams.get('c') || '').split(',').filter(k => hall.has(k)).slice(0, 3);
-    if (c.length) { keys = c; auto = []; (url.searchParams.get('p') || '').split(',').forEach((v, i) => { if (v !== '' && hall.get(c[i])?.r[+v]) o.pick[c[i]] = +v; }); const hash = new URLSearchParams(url.hash.slice(1)); if (c.includes(hash.get('f'))) o.final = hash.get('f'); o.full = (hash.get('x') || '').split(',').filter(k => hall.has(k) && !c.includes(k)).map(k => hall.get(k)); try { (hash.get('m') || '').split('_').forEach((m, i) => { if (m && c[i]) o.memo[c[i]] = m.split('|').slice(0, 6).map(x => x.slice(0, 24)); }); } catch {} if ($('where')) $('where').textContent = `저장된 비교를 열었습니다. ${o.shared ? '' : news(url.search)}`; }
+    data = d; o.fires = d.fires; o.typ = d.typ; hall = new Map(d.halls.map(h => [h.k, h])); drawKept(); if ($('last') && !$('last').hidden) $('last').lastElementChild.textContent = news(last);
+    let q; try { q = read(url.search + url.hash); } catch { q = read(url.search); }
+    if (q.id) try { const f = JSON.parse(localStorage.getItem('fam')); if (f?.i === q.id) { q = join(q, read(f.q)); q.me = f.u; } } catch {}
+    const c = q.c; document.body.classList.remove('wait');
+    if (c.length) { keys = c; auto = []; o.pick = Object.fromEntries(q.pick); Object.assign(o, { final: q.final, memo: q.memo, who: q.who, id: q.id, me: q.me, joined: q.joined, full: q.full.map(k => hall.get(k)) }); if ($('where')) $('where').textContent = `저장된 비교를 열었습니다. ${o.shared ? '' : news(url.search)}`; }
     if (url.search) paint();
   });
-  ready.catch(() => { clearTimeout(slow); $('fail').innerHTML = '전국 자료를 불러오지 못했습니다. 지금 보이는 비교는 볼 수 있지만 다른 곳으로 바꿀 수 없습니다. <button type="button" onclick="location.reload()">다시 불러오기</button>'; $('fail').hidden = false; $('hits')?.replaceChildren(); });
+  ready.catch(() => { clearTimeout(slow); document.body.classList.remove('wait'); $('fail').innerHTML = '전국 자료를 불러오지 못했습니다. 지금 보이는 비교는 볼 수 있지만 다른 곳으로 바꿀 수 없습니다. <button type="button" onclick="location.reload()">다시 불러오기</button>'; $('fail').hidden = false; $('hits')?.replaceChildren(); });
 
   // 통화 중 화면: 질문 하나씩 크게, 답은 단추로. 적은 답은 아래 메모 칸과 같은 곳에 담긴다
   const box = document.createElement('dialog'); box.id = 'talk'; box.setAttribute('aria-label', '통화하면서 적기'); document.body.append(box);
-  let on, step;
+  let on, step, sharing;
   const put = v => { (o.memo[on] ||= Array(6).fill(''))[step === 6 ? 5 : step - 1] = v.replace(/[|_]/g, ' ').trim(); save(); };
-  const go = n => { step = n; box.innerHTML = talk(hall.get(on), o, step, ...(step === 2 ? nextOf(on) : [])); box.scrollTop = 0; box.querySelector('h2').focus({ preventScroll: true }); };
-  const openTalk = (k, n) => { on = k; if (!box.open) box.showModal(); go(n); };
+  const go = n => {
+    if (n === 6 && step < 6 && o.who[on] && !sharing) { (o.memo[on] ||= Array(6).fill(''))[5] ||= o.who[on]; save(); n = 7; } // 맡은 사람이 건 전화다
+    step = n; box.innerHTML = sharing ? deal(keys.map(k => hall.get(k)), o, step) : talk(hall.get(on), o, step, ...(step === 2 ? nextOf(on) : [])); box.scrollTop = 0; box.querySelector('h2').focus({ preventScroll: true }); };
+  const openTalk = (k, n) => { on = k; sharing = false; if (!box.open) box.showModal(); go(n); };
+  const openDeal = () => { on = null; sharing = true; box.showModal(); go(keys.some(k => o.who[k]) ? keys.length : 0); };
+  const give = v => { const n = v.replace(/[|_]/g, ' ').trim(); if (n) { o.who[keys[step]] = n; o.id ||= Math.random().toString(36).slice(2, 10).padEnd(8, '0'); } else delete o.who[keys[step]]; save(); go(step + 1); };
   box.addEventListener('close', () => { paint(); const m = $('memo-' + on); if (m) for (const x of board.querySelectorAll('.memo')) x.open = x === m; });
-  box.addEventListener('submit', e => { e.preventDefault(); put(e.target.querySelector('input').value); go(fwd(step)); });
-  box.addEventListener('click', e => { const b = e.target.closest('[data-a],[data-go],[data-swap]'); if (!b) return;
+  box.addEventListener('submit', e => { e.preventDefault(); if (sharing) return give(e.target.querySelector('input').value); put(e.target.querySelector('input').value); go(fwd(step)); });
+  box.addEventListener('click', e => { const b = e.target.closest('[data-a],[data-w],[data-go],[data-swap]'); if (!b) return;
+    if (b.dataset.w) return give(b.dataset.w);
     if (b.dataset.a) { put(b.dataset.a); return go(b.dataset.a === '없음' && step === 1 ? 2 : fwd(step)); }
     if ('swap' in b.dataset) { const n = swap(on); return n ? openTalk(n.k, 0) : box.close(); }
     const g = b.dataset.go; if (g === 'x') return box.close();
     if (g === 'pick') { o.final = o.final === on ? null : on; save(); return go(step); }
+    if (g === 'send' && sharing) return send(b, plan(keys.map(k => hall.get(k)), o), link());
     if (g === 'send') return send(b, line(hall.get(on), o), link());
     go(+g); });
+  const fixed = () => { const h = hall.get(o.final); return h && [`장례식장을 정했어요: ${h.n}`, h.a.replace(/ *\(.*?\)/g, ''), h.t].filter(Boolean).join('\n'); };
   board.addEventListener('click', async e => {
     const s = e.target.closest('button[data-set]'), d = e.target.closest('[data-drop]'), k = e.target.closest('[data-pick]'), full = e.target.closest('[data-full]'), b = e.target.closest('[data-back]');
-    if (e.target.id === 'send') return send(e.target, (o.final && hall.get(o.final) ? `정한 곳: ${hall.get(o.final).n}. ` : '장례식장을 비교해 봤어요. 함께 보고 정해요. ') + keys.map(k => hall.get(k)?.n).filter(Boolean).join(', '), link());
+    if (e.target.id === 'send') return send(e.target, fixed() || '장례식장을 비교해 봤어요. 함께 보고 정해요. ' + keys.map(k => hall.get(k)?.n).filter(Boolean).join(', '), link());
     if (e.target.id === 'invite') { const f = hall.get(o.final); return send(e.target, guide(f, o.g), new URL(root + 'h/' + f.k + '.html', location.href).href); }
-    const c = e.target.closest('[data-call]'); if (c) { await ready; return openTalk(c.dataset.call, c.matches('a') ? 1 : 0); } // 전화 링크는 그대로 걸린다
+    const c = e.target.closest('[data-call]'); if (c) { await ready; return openTalk(c.dataset.call, c.matches('a') || c.dataset.at ? 1 : 0); } // 전화 링크는 그대로 걸린다
+    if (e.target.id === 'deal') { await ready; return openDeal(); }
+    const me = e.target.closest('[data-me]'); if (me) { o.me = me.dataset.me; paint(); return scrollTo(0, 0); }
+    const tell = e.target.closest('[data-tell]'); if (tell) return send(tell, fixed() || keys.filter(k => o.who[k] === o.me && o.memo[k]).map(k => line(hall.get(k), o)).concat(o.full.map(h => `${h.z}: 빈 방 없음`)).join('\n'), link());
     if (e.target.id === 'keep') { await ready; save(); return keep(e.target); }
     if (!s && !d && !k && !full && !b) return; await ready;
     if (full) { const n = swap(full.dataset.full); paint(); const m = n && $('memo-' + n.k); if (m) { for (const x of board.querySelectorAll('.memo')) x.open = x === m; } board.querySelector('.gone')?.scrollIntoView({ block: 'nearest' }); return; }
     if (b) { back(b.dataset.back); return paint(); }
-    if (k) { o.final = o.final === k.dataset.pick ? null : k.dataset.pick; return paint(`.memo [data-pick="${k.dataset.pick}"]`); }
+    if (k) { o.final = o.final === k.dataset.pick ? null : k.dataset.pick; const up = k.closest('.duty'); paint(up ? '' : `.memo [data-pick="${k.dataset.pick}"]`); return up && scrollTo(0, 0); }
     if (d) { keys = keys.filter(k => k !== d.dataset.drop); return paint(); }
     o[s.dataset.set] = +s.dataset.v; if (s.dataset.set === 'room') o.pick = {};
     paint(`[data-set=${s.dataset.set}][data-v="${s.dataset.v}"]`);
@@ -146,7 +180,7 @@ if ($('board')) {
     let mine = 0;
     // 고른 세 곳이 차례로 떠오르게 하고 그 자리로 내려간다
     const show = () => { board.className = 'fresh'; $('q').blur(); $('where').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
-    const region = r => { keys = [...r.top]; auto = [...keys]; mine = 1; o.pick = {}; o.full = []; o.note = ''; paint(); const [a, ...b] = r.why.split('. '); $('where').innerHTML = `<b>${esc(r.name)}: ${much(a.replace(/\.$/, ''))}</b> ${esc(b.join('. '))} <a href="${r.slug}.html">${esc(r.name)} 전체 보기</a>`; $('hits').replaceChildren(); $('q').value = ''; show(); };
+    const region = r => { keys = [...r.top]; auto = [...keys]; mine = 1; o.pick = {}; o.who = {}; o.id = ''; o.full = []; o.note = ''; paint(); const [a, ...b] = r.why.split('. '); $('where').innerHTML = `<b>${esc(r.name)}: ${much(a.replace(/\.$/, ''))}</b> ${esc(b.join('. '))} <a href="${r.slug}.html">${esc(r.name)} 전체 보기</a>`; $('hits').replaceChildren(); $('q').value = ''; show(); };
     $('q').addEventListener('input', async () => {
       if (!data && $('q').value) $('hits').innerHTML = '<p>장례식장 목록을 불러오는 중입니다.</p>';
       await ready; const v = norm($('q').value); if (!v) return $('hits').replaceChildren();

@@ -26,6 +26,14 @@ export function judge(s) {
   }
   return Object.entries(got);
 }
+// 빈 방을 두고 한 말 → 2 오늘 방이 있거나 없다고 알려 줌, 1 있는지 확인하라고 함, 0 말하지 않음. 답변 하나를 통째로 넣는다
+const ROOM = /(빈소|호실|빈 ?방|빈자리)[^.]{0,25}(비어|비었|남아|남은|남았|여유|현황|잔여|가용|유무|자리가? ?(있|없)|(가능|예약|이용|배정|사용) ?(가능 ?)?여부)|공실|잔여 ?빈소|만실/, LOOK = /확인|문의|연락|파악|물어|알아보|체크|상담/;
+const NOW = /(오늘|지금|현재|실시간|\d+시 기준)[^.]{0,30}(빈소|호실|빈 ?방|방)[^.]{0,20}((비어|남아) ?있(습|어|는|음)|남았|없습니다|만실|\d+(개|곳|실) (있|남|비))|(현재|지금|오늘) ?만실/;
+export function vacancy(text) {
+  const l = text.split(/\n|(?<=[다요]\.)\s/).map(clean);
+  return l.some(s => NOW.test(s) && !LOOK.test(s) && !/여부|수 있|경우|때/.test(s)) ? 2 : l.some(s => ROOM.test(s) && LOOK.test(s.replace(/확인할 수 있|비교해|문의처/g, ''))) ? 1 : 0;
+}
+console.assert(vacancy('현재 빈소 3개 남아 있습니다.') === 2 && vacancy('지금 만실입니다.') === 2 && vacancy('빈소 이용 가능 여부는 전화로 확인하세요.') === 1 && vacancy('실시간 빈소 공실 여부를 먼저 확인해야 합니다.') === 1 && vacancy('빈소가 넓고 주차가 편합니다.') === 0);
 const num = (n, man) => Math.round(parseFloat(n.replace(/,/g, '')) * (man ? 1e4 : 1));
 // 하루 빈소료를 숫자로 말한 것. [원, 'avg' 평균 | 'min' 부터]. 총 장례비나 예상 비용은 뺀다
 export function pay(s) {

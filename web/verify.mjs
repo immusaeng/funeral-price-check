@@ -79,6 +79,8 @@ for (const [, s] of read('check.html').matchAll(/<div class="part"[^>]*><a href=
 assert(/울산전문장례식장[^.]*평수가 없어/.test(read('ulsan.html').replace(/<[^>]+>/g, '')), '평수가 없는 곳은 평수가 없다고 적는다');
 // 합계 한 줄은 모두가 공개한 항목만 더한다
 { const a = { k: 'a', z: '가', r: [['', 3e5, 50]], m: 1e5, s: 3000 }, b = { ...a, k: 'b', z: '나', s: 0 }; assert(sum([a], OPT).includes('가 110만 원.')); assert(/가 80만 원, 나 80만 원\. 안치료까지 더한 값이라 빈소 요금만 견준 차이와 다릅니다\. 음식값은 공개하지 않은/.test(sum([a, b], OPT))); assert(/합계를 내지 않았/.test(sum([{ ...a, m: 0 }, b], OPT))); }
+// 빈소 말고 드는 돈: 원문을 눈으로 확인한 수원 세 곳의 값이 그대로 나오고, 전국 값이 있을 수 없는 범위로 나가지 않아야 한다
+{ const { halls, typ } = JSON.parse(read('halls.json')), y = n => halls.find(h => h.n.startsWith(n))?.y; assert.deepEqual([y('아주대학교병원').d, y('경기도의료원 수원병원').m[0], y('경기도의료원 수원병원').l[0], y('수원시연화장').d, y('수원시연화장').a], [400000, 4000, 480000, 100000, [300000, 850000]]); assert(typ.m[0] > 250 && typ.d[0] > 500 && halls.every(h => !h.y?.m || (h.y.m[0] >= 1500 && h.y.m[0] <= 20000)) && halls.every(h => !h.y?.d || (h.y.d >= 80000 && h.y.d <= 1000000))); }
 const nine = data.halls.flatMap(h => checks(h)).filter(c => !c.na), bad = nine.filter(c => !c.ok).length; assert(!/\d건/.test(read('index.html').split('id="demo"')[0]) && check.includes(`숫자 ${nine.length}건 중 ${bad}건이`), '앞세우는 숫자는 하나');
 assert.equal((check.match(/전화 확인 전/g) || []).length, data.halls.flatMap(h => checks(h)).filter(c => c.k === '주차' && !c.ok).length, '전화 확인 전 표시'); assert(files.every(f => read(f).includes('/issues/new')), '정정 요청 링크');
 assert.equal(files.filter(f => f.startsWith('q/')).reduce((n, f) => n + +/장례식장 이름 (\d+)개를 말했/.exec(read(f))[1], 0), +/지역별로 세어 (\d+)개/.exec(check)[1], '이름 수의 합');
