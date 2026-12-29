@@ -1,0 +1,70 @@
+/* 휴대폰 화면 (폭 360~759px). head.mjs가 media="(max-width:759px)"로 부른다
+   병원 복도에서 한 손으로 쓰는 화면이라 이렇게 정했다
+   1. 순서: 지역을 넣는 칸 → 세 곳의 금액 → 전화 단추. 설명은 그 아래로 내린다
+   2. 금액이 한 줄을 다 쓴다. 주차와 AI 수는 그 밑에 작게 둔다
+   3. 누르는 것은 모두 높이 44px 이상, 통화 중에 누르는 답은 70px 이상
+   4. 글자를 넣는 칸은 16px 이상(iPhone이 화면을 멋대로 키우지 않게)
+   web/flow.mjs가 390x844와 360x740에서 눌러 보며 확인한다 */
+
+/* 여백: 노치와 아래쪽 손잡이를 피한다 */
+main {
+  padding-left: max(16px, env(safe-area-inset-left));
+  padding-right: max(16px, env(safe-area-inset-right));
+  padding-bottom: calc(64px + env(safe-area-inset-bottom));
+}
+
+/* 첫 화면: 등은 오른쪽 위, 제목은 왼쪽. 엄지가 닿는 아래쪽에 지역 칸을 둔다 */
+.home {
+  --night: url(look/night-m.webp);
+  --dawn: url(look/dawn-m.webp);
+  min-height: 600px;
+  padding-top: 200px;
+  padding-bottom: 30px;
+  background: linear-gradient(transparent 470px, #141c23 606px), var(--night) 50% 0 / max(118%, 460px) auto no-repeat #141c23;
+}
+.home:before { background: linear-gradient(transparent 470px, #141c23 606px), var(--dawn) 50% 0 / max(118%, 460px) auto no-repeat; }
+.home > * { max-width: none; }
+.home .find { width: auto; }
+.home h1 { padding-right: 44%; font-size: clamp(1.7rem, 8.2vw, 2.3rem); }
+
+/* 세 곳 비교: 표 한 줄을 세 층으로 쌓는다. 이름 → 금액(가장 크게) → 주차와 AI 수 */
+.top tbody tr {
+  grid-template-columns: auto 1fr;
+  gap: 0 18px;
+  padding: 14px 0 12px;
+}
+.top td:first-child,
+.top td:nth-child(2) { grid-column: 1 / -1; }
+.top td:nth-child(n+3) { text-align: left; }
+.top td:first-child a { font-size: 1.02rem; }
+.top td b { font-size: 2.3rem; }
+
+/* 접는 묶음: 제목 아래에 결론 한 줄 */
+.fold > summary {
+  display: block;
+  padding: 14px 34px 14px 0;
+}
+.fold > summary:after { top: 10px; }
+.fold > summary h2 { font-size: 1.35rem; }
+.fold > summary span { font-size: .88rem; }
+main > .all > summary { min-height: 58px; font-size: 1.25rem; }
+
+/* 세 곳을 나란히 놓는 그림은 좁게 붙인다 */
+.cols { gap: 14px; }
+
+/* 점검 화면의 지역은 두 칸 */
+.tiles { grid-template-columns: 1fr 1fr; gap: 22px 18px; }
+.soil { grid-template-columns: 1fr 1fr; gap: 4px 18px; }
+
+/* 통화 중 화면: 한 손에 전화기를 들고 엄지로 답을 누른다. 화면 전체를 쓰고 답은 크게 */
+#talk { width: 100vw; padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+#talk .big { min-height: 70px; }
+#talk input { font-size: 1.1rem; }
+
+/* 받은 가족의 화면: 전화 단추가 첫 화면 안에 들어온다 */
+.duty .call { min-height: 72px; width: 100%; }
+
+/* 아주 좁은 휴대폰 */
+@media (max-width: 400px) {
+  .col select { font-size: .78rem; }
+}

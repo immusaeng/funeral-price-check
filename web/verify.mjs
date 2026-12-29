@@ -9,7 +9,7 @@ import { kinds as topics } from './said.mjs';
 import { ask, checks, cut, line, talk, parking, sum, OPT } from './compare.mjs';
 const S = path.join(import.meta.dirname, 'site'), all = fs.readdirSync(S, { recursive: true }).map(f => f.replaceAll('\\', '/')), files = all.filter(f => f.endsWith('.html'));
 const read = f => fs.readFileSync(path.join(S, f), 'utf8'), one = (t, re) => re.exec(t)?.[1];
-const map = [...read('sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]), site = map[0].replace(/\/$/, ''), titles = new Map(), kinds = {}, shared = [];
+const map = [...read('sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]), site = map[0].replace(/\/$/, ''), titles = new Map(), descs = new Map(), kinds = {}, shared = [];
 for (const f of files) {
   const t = read(f), url = site + '/' + (f === 'index.html' ? '' : f), title = one(t, /<title>(.*?)<\/title>/), image = one(t, /property="og:image" content="(.*?)"/);
   assert(title && one(t, /name="description" content="(.{30,}?)"/), f + ' title/description');
@@ -18,6 +18,7 @@ for (const f of files) {
   assert.equal(t.match(/<h1/g)?.length, 1, f + ' h1');
   assert(t.replace(/<(script|style|svg)[\s\S]*?<\/\1>|<[^>]+>/g, '').replace(/\s+/g, ' ').length > 300, f + ' 본문');
   assert(/class="by" href="[^"]*">출처: GenRank\.com</.test(t.split('<h1')[0]) && t.split('출처: GenRank.com').length > 2 && t.includes('마지막으로 받았습니다'), f + ' 출처');
+  assert(t.includes('phone.css" media="(max-width:759px)"') && t.includes('name="twitter:card"'), f + ' 휴대폰 배치와 공유 카드'); const d = one(t, /name="description" content="(.*?)"/); assert(!descs.has(d), `설명 겹침 ${f} ${descs.get(d)}`); descs.set(d, f);
   assert(map.includes(url), f + ' sitemap');
   assert(!titles.has(title), `title 겹침 ${f} ${titles.get(title)}`); titles.set(title, f);
   for (const [, h] of t.matchAll(/(?:href|src)="(?!https?:|tel:|data:|#)([^"?#]+)/g)) assert(fs.existsSync(path.join(S, path.dirname(f), h)), `${f} 끊긴 링크 ${h}`);
@@ -72,8 +73,19 @@ assert(!files.some(f => /<td>(관|수의|염습)<\/td>/.test(read(f))), '용품 
 assert(!cut(data.halls.find(h => h.n === '아주대학교병원장례식장')), '아주대학교병원의 주차·동문 혜택은 빈소 감면이 아니다');
 // 앞세우는 숫자는 첫 화면과 점검 화면이 같고, 질문 화면의 이름 수를 모두 더하면 점검 화면의 이름 수다
 const check = read('check.html'), head = /지역 (\d+곳 중 \d+곳)에/.exec(check)[1]; assert(!read('index.html').includes(head), '첫 화면에는 지역 수를 앞세우지 않는다');
-// 첫 화면의 'AI 1위보다 덜 드는' 금액은 그 지역 화면 맨 위의 금액과 같다
-const less = [...read('index.html').matchAll(/<li><a href="([\w-]+)\.html"><span>[^<]*<\/span> <b>(.*?)<\/b> 덜 드는 곳/g)]; assert(less.length === 4 && less.every(([, s, w]) => read(s + '.html').replace(/<\/?strong[^>]*>/g, '').includes(`AI가 가장 많이 말한 곳보다 ${w} 덜 드는 곳이 있습니다`)), '지역 금액');
+// 지역 화면 맨 위의 금액은 점검 화면의 지역 칸과 같다
+for (const [, s, w] of check.matchAll(/<div class="gap"[^>]*><a href="([\w-]+)\.html"><b>[^<]*<\/b><span>(.*?) 덜 듦<\/span>/g)) assert(read(s + '.html').replace(/<\/?strong[^>]*>/g, '').includes(`AI가 가장 많이 말한 곳보다 ${w} 덜 드는 곳이 있습니다`), s + ' 지역 금액');
+// AI 추천의 뿌리: 받은 원문에서 따로 다시 센다. sources.mjs의 함수를 빌리지 않고 주소 글자로만 본다
+if (fs.existsSync(snaps)) { const res = JSON.parse(fs.readFileSync(path.join(snaps, fs.readdirSync(snaps).sort().at(-1), 'results.json'))).results, all = res.flatMap(q => q.responses);
+  const [, n, m] = /AI 답 (\d+)개 중 (\d+)개가 같은 사이트 하나를/.exec(check), host = /<section id="root">[\s\S]*?\(([\w.-]+\.\w+)\)/.exec(check)[1], has = (a, h) => (a.citations || []).some(c => new RegExp('^https?://([\\w-]+\\.)*' + h.replaceAll('.', '\\.') + '(/|$)').test(c.url));
+  assert.deepEqual([+n, +m], [all.length, all.filter(a => has(a, host)).length], '같은 사이트를 붙인 답의 수'); assert(read('index.html').includes(`AI 답 ${n}개 중 ${m}개가 같은 사이트`), '첫 화면의 사실');
+  assert.equal((/<div class="soil">[\s\S]*?<\/div>/.exec(check)[0].match(/class="on"/g) || []).length, +m, '지역 점의 수');
+  let same = 0; const off = [], who = { anthropic: 'Claude', google: 'Gemini', openai: 'ChatGPT', 'google-ai-overview': '구글 AI 개요', 'naver-ai-mode': '네이버 AI탭', 'naver-ai-overview': '네이버 AI 브리핑' }, ai = id => who[id.split('/')[1]] || who[id.split('/')[0]];
+  for (const h of data.halls.filter(h => h.d)) { const said = h.d.l.map(x => x[0]).sort().join(), on = h.d.l.filter(x => x[1]);
+    assert(h.d.l.length === h.c[0] && on.length === h.d.n && on.length !== 1, h.n + ' 근거 수'); // 말한 AI 수는 표의 AI 수와 같다
+    const q = res.filter(q => data.regions.some(r => 'services-care-funeral--' + r.slug === q.question.slug)).find(q => { const l = q.responses.filter(a => (a.entities || []).some(e => h.x.includes(e.name))); return l.map(a => ai(a.model_id)).sort().join() === said && on.every(([w, u]) => l.some(a => ai(a.model_id) === w && a.citations.some(c => c.url === u))) && (!h.d.n || l.filter(a => has(a, h.d.t)).length === h.d.n); });
+    if (q) same++; else off.push(h.n); }
+  console.log('AI 추천의 뿌리', same + '곳 원문과 같음, 다시 볼 곳', off.length, off.join(', ')); assert(off.length <= same * .03, '근거 수가 원문과 다른 곳: ' + off.join(', ')); }
 // 점검 화면에서 ※로 세지 않은 지역은 그 지역 화면에서도 단정하지 않는다
 for (const [, s] of read('check.html').matchAll(/<div class="part"[^>]*><a href="([\w-]+)\.html"/g)) assert(read(s + '.html').includes('요금이 있는 곳끼리만 견주면') && !/AI가 (가장 )?많이 말한 곳보다|이미 가장 적게/.test(read(s + '.html').split('<h2')[0]), s + ' ※ 지역 단정');
 assert(/울산전문장례식장[^.]*평수가 없어/.test(read('ulsan.html').replace(/<[^>]+>/g, '')), '평수가 없는 곳은 평수가 없다고 적는다');

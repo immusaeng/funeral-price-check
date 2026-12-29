@@ -16,7 +16,7 @@ const CSS = `<style>${FACES}
 body:after{content:"";position:absolute;right:56px;top:0;width:128px;height:222px;background:${data('lamp.webp', 'image/webp')} 50% 100%/contain no-repeat}
 h1,b,i{font-family:Hahmlet,'Noto Serif CJK KR',Batang,serif;font-weight:600;font-style:normal;letter-spacing:-.05em}h1{margin:0 170px 0 0;font-size:56px;line-height:1.25}h2{margin:0;font-size:32px;font-weight:700}p{margin:0}b,i{display:block;white-space:nowrap;line-height:1.15}
 footer{position:absolute;left:60px;bottom:34px;font-size:20px;color:#5f5d5a}
-.big b{font-size:176px;margin-top:62px}.big p{font-size:38px;font-weight:700;margin-top:10px}
+.big b{font-size:158px;margin-top:62px}.big p{font-size:38px;font-weight:700;margin-top:10px}
 .row{display:grid;grid-template-columns:440px 400px 1fr;gap:0 16px;align-items:baseline;margin-top:10px}.row:first-of-type{margin-top:44px}.row h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row b{font-size:84px}.row span{font-size:25px;color:#5f5d5a;white-space:nowrap}.c0 h2{color:#2a6f52}.c1 h2{color:#8a5a0e}.c2 h2{color:#1f4e7a}
 .one{display:flex;flex-wrap:wrap;gap:20px 40px;align-items:baseline;margin-top:34px}.one div{flex:0 0 100%;height:220px;display:flex;align-items:flex-end}.one svg{width:600px;max-height:100%}.one b{font-size:112px}.one span{font-size:38px;font-weight:700}
 .lines{margin-top:40px}.lines p{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:baseline;font-size:30px;margin-top:12px}.lines b{font-size:62px;min-width:300px}.lines.many b{font-size:42px}

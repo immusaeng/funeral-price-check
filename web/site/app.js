@@ -52,7 +52,7 @@ if ($('board')) {
   };
   const paint = (focus) => {
     const open = new Set([...board.querySelectorAll('details[open]')].map(d => d.id));
-    document.querySelector('.less')?.remove(); $('demo')?.replaceWith(board); // 고른 뒤에는 예시 제목과 지역 금액을 치운다
+    $('demo')?.replaceWith(board); // 고른 뒤에는 예시 제목을 치운다
     board.innerHTML = compare(keys.map(k => hall.get(k)), o);
     for (const d of board.querySelectorAll('details')) if (d.className !== 'memo c0' || [...open].some(i => i.startsWith('memo-') && $(i))) d.open = open.has(d.id);
     for (const b of document.querySelectorAll('[data-add]')) { const on = keys.includes(b.dataset.add); b.setAttribute('aria-pressed', on); b.textContent = on ? '비교 중' : '비교에 넣기'; }
