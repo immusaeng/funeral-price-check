@@ -192,7 +192,7 @@ const CAT = G + '/c/services-care-funeral', qurl = r => G + '/q/' + encodeURICom
 const UNIT = { day: '하루 사용료', half: '12시간 사용료', hour: '1시간 사용료', set: '삼일장 한 번 사용료', none: '사용료, 기간 표시 없음', split: '분향실·접객실 따로 받음' };
 const DAY = { day: 1, half: 2, hour: 24, set: .5 };
 const residentNote = h => !h.resident ? '' : h.base === h.rooms ? '<p class="none">지역 주민이나 입원환자 요금만 공개되어 있습니다. 해당하지 않으면 전화로 확인하세요.</p>' : '<p class="sub">지역 주민이나 입원환자 할인을 받지 않을 때의 요금으로 비교합니다. 할인 요금은 아래 표에 있습니다.</p>';
-const source = `<p class="sub note">출처: ${link('https://www.genrank.com', 'GenRank.com')} (AI 답변), ${link('https://www.data.go.kr/data/15178866/fileData.do', '보건복지부 전국 장사시설 및 장례용품 가격정보')} (2026-11-17). AI 답은 ${full(week)} 주에 잰 것이고(“${dot(week)}”), ${full(updated)}에 마지막으로 받았습니다. 추천 순위나 품질 평가가 아닙니다. 빈소 사용료는 호실 항목만 골랐고 총 장례비가 아닙니다. 계약 전에 전화로 확인하세요.</p>`;
+const source = `<p class="sub note"><a href="https://www.genrank.com">출처: GenRank.com</a> (AI 답변), ${link('https://www.data.go.kr/data/15178866/fileData.do', '보건복지부 전국 장사시설 및 장례용품 가격정보')} (2026-11-17). AI 답은 ${full(week)} 주에 잰 것이고(“${dot(week)}”), ${full(updated)}에 마지막으로 받았습니다. 추천 순위나 품질 평가가 아닙니다. 빈소 사용료는 호실 항목만 골랐고 총 장례비가 아닙니다. 계약 전에 전화로 확인하세요.</p>`;
 const symbol = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="car"><rect width="7" height="13" rx="2"/><path d="M1.2 4h4.6l-.6 2H1.8zM1.6 10.6h3.8l-.4-1.2h-3z"/></g></defs></svg>';
 
 const page = (file, title, desc, body, { image = 'og.png', attr = '' } = {}) => { const up = file.includes('/') ? '../' : ''; put(new URL(file, OUT), `<!doctype html>
@@ -336,7 +336,8 @@ const hasCards = await makeCards([{ id: 'index', title: '장례식장, 가족이
   ...Object.keys(homes).map(slim).map(h => { const c = checks(h).find(c => !c.ok); return { id: h.k, title: h.n, ...(c?.k === '빈소료' ? { vs: clash({ ...c, h }) } : { halls: art([c ? { ...h, p: null } : h]) }) }; })], fileURLToPath(new URL('og/', OUT)));
 
 const board = (hs, up = '') => `<div id="board" data-keys="${hs.map(h => h.k).join(',')}">${compare(hs, { ...OPT, fires, typ }, up)}</div>`;
-const brand = up => `<p class="brand"><a href="${up}index.html">모실 곳</a></p>`;
+// 모든 화면 맨 위, 이름 옆에 출처를 적는다. 맨 아래의 긴 출처(source)와 따로 둔다
+const brand = up => `<p class="brand"><a href="${up}index.html">모실 곳</a> <a class="by" href="${CAT}">출처: GenRank.com</a></p>`;
 // 지난주 답에는 없다가 이번 주에 나온 곳, 지난주에는 있었는데 이번 주에 빠진 곳
 const hall = (id, up = '') => `<a href="${up}h/${homes[id].key}.html">${esc(slim(id).z)}</a>`;
 const shift = r => r.moves.in.map(x => `<li><b>새로 나옴</b> ${hall(x.id)} 지난주 기록에 없음, 이번 주 AI ${x.n}개${x.first ? '. 9주 기록에 처음' : ''}</li>`).join('') + r.moves.out.map(x => `<li><b>빠짐</b> ${hall(x.id)} 지난주 AI ${x.n}개, 이번 주 0개</li>`).join('');
@@ -386,14 +387,16 @@ page('index.html', '모실 곳: 장례식장 세 곳을 나란히, 가족이 함
 `<header class="hero home">${brand('')}<h1>장례식장 세&nbsp;곳을&nbsp;놓고<br>가족이 함께&nbsp;정하세요</h1>
 <div class="find"><label for="q">모실 지역이나 병원, 장례식장 이름</label><input id="q" type="search" autocomplete="off" placeholder="부산, 아주대학교병원"><button type="button" id="near">내 지역 찾기</button></div>
 <div id="hits" aria-live="polite"></div>
+<p class="quick">바로 보기 ${['gg-suwon', 'busan', 'daegu', 'incheon', 'daejeon'].map(s => `<a href="${s}.html" data-quick="${s}">${esc(plain(out.find(r => r.slug === s).label).split(' ').at(-1).replace(/시$/, ''))}</a>`).join(' ')}</p>
 <ol class="steps"><li>한 곳씩 나눠 걸고</li><li>방 없으면 다음 곳</li><li>답은 한 화면에</li></ol>
 <p id="last" hidden><a href="index.html">지난번에 보던 비교 이어 보기</a> <span class="news"></span></p><p id="where" aria-live="polite"></p>
 </header>
-<section class="less"><h2>${LEAD.replace('알려 준', '알려&nbsp;준')}</h2><p>${LEADS} 그래서 가족이 한 곳씩 나눠 전화합니다. <a href="check.html#room">AI 답 점검</a>${wk(week)}</p><h3>AI 1위보다 덜 드는 곳이 있는 지역</h3><ul>${gaps.filter(g => g.won && !g.most).sort((a, b) => b.won - a.won).slice(0, 4).map(g => `<li><a href="${g.r.slug}.html"><span>${esc(g.r.label)}</span> <b>${won(g.won)}</b> 덜 드는 곳</a></li>`).join('')}</ul><p class="sub">AI 1위는 AI가 가장 많이 말한 곳입니다. 50평쯤 방 이틀 치 빈소 요금으로 견줘 차이가 큰 네 곳을 적었습니다. 다른 지역은 위에서 찾으면 나옵니다. ${link(CAT, 'GenRank.com 장례식장')}${wk(week)}</p></section>
-<section id="demo"><details><summary>예시로 수원 세 곳 펼쳐 보기</summary><p class="sub">${esc(why(start)[0])} ${link(qurl(start), 'AI 답 원문')}${wk(start.week)} <a href="${start.slug}.html">수원 전체 보기</a></p>${board(first)}</details></section>
-<section class="kept"><ul id="kept-list"></ul><details class="how"><summary>미리 알아 두기</summary><p>부모님 계신 지역의 세 곳을 지금 저장해 두면, 필요한 날 여기서 바로 엽니다. 열 때마다 새로 받은 요금으로 다시 계산합니다.</p><p class="sub">지역을 찾아 “미리 알아 두기”를 누르세요. 이 휴대폰의 이 브라우저에만 남습니다. 가족과 함께 두려면 “가족에게 보내기”를 쓰세요.</p></details></section>
+<section class="less"><h2>AI 1위보다 덜 드는 곳이 있는 지역</h2><ul>${gaps.filter(g => g.won && !g.most).sort((a, b) => b.won - a.won).slice(0, 4).map(g => `<li><a href="${g.r.slug}.html"><span>${esc(g.r.label)}</span> <b>${won(g.won)}</b> 덜 드는 곳</a></li>`).join('')}</ul><p class="sub">AI 1위는 AI가 가장 많이 말한 곳입니다. 50평쯤 방 이틀 치 빈소 요금으로 견줘 차이가 큰 네 곳을 적었습니다. 다른 지역은 위에서 찾으면 나옵니다. ${link(CAT, 'GenRank.com 장례식장')}${wk(week)}</p></section>
+<section id="demo"><h2>수원이라면 이 세 곳</h2><p class="sub">${esc(why(start)[0])} ${link(qurl(start), 'AI 답 원문')}${wk(start.week)} <a href="${start.slug}.html">수원 전체 보기</a></p>${board(first)}</section>
+<section class="kept"><h2>급하지 않을 때 저장해 두세요</h2><ul id="kept-list"></ul><p>부모님 계신 지역을 찾아 “미리 알아 두기”를 누르면 여기에 남습니다. 다시 열 때마다 이번 주에 AI 답이 달라졌는지 한 줄로 알려 드립니다.</p>${came + went ? `<p>이번 주에는 지난주에 없던 곳이 ${came}곳 나오고 ${went}곳이 빠졌습니다. <a href="check.html#moves">달라진 곳 보기</a>${wk(week)}</p>` : ''}<p class="sub">이 휴대폰의 이 브라우저에만 남습니다. 가족과 함께 두려면 “가족에게 보내기”를 쓰세요.</p></section>
+<section class="room"><h2>${LEAD.replace('알려 준', '알려&nbsp;준')}</h2><p>${LEADS} 그래서 가족이 한 곳씩 나눠 전화합니다. <a href="check.html#room">AI 답 점검</a>${wk(week)}</p></section>
 <details class="all"><summary>지역 질문 ${out.length}개에서 고르기</summary><nav aria-label="지역">${out.map(r => `<a href="${r.slug}.html">${esc(r.label)}</a>`).join('')}</nav></details>
-<p class="sub ends">AI가 가장 많이 말한 곳보다 덜 드는 곳이 있는 지역이 몇 곳인지는 <a href="check.html#gap">AI 답 점검</a>에 있습니다. AI가 말한 빈소료와 주차 대수가 정부 자료와 다른 곳은 <a href="check.html#odd">AI 답 점검</a>에 모았습니다.${came + went ? ` 지역마다 이름 10개까지 남는 주간 기록에서 지난주와 견주면 <a href="check.html#moves">새로 나온 곳 ${came}곳, 빠진 곳 ${went}곳</a>입니다.` : ''}</p>`,
+<p class="sub ends">AI가 가장 많이 말한 곳보다 덜 드는 곳이 있는 지역이 몇 곳인지는 <a href="check.html#gap">AI 답 점검</a>에 있습니다. AI가 말한 빈소료와 주차 대수가 정부 자료와 다른 곳은 <a href="check.html#odd">AI 답 점검</a>에 모았습니다.</p>`,
 { image: hasCards ? 'og/index.jpg' : 'og.png' });
 
 const named = c => [c, `<a href="h/${c.h.k}.html">${esc(c.h.z)}</a>`], wrongTel = Object.values(homes).filter(h => h.phones.length).length;

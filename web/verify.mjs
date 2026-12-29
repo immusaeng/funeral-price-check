@@ -17,7 +17,7 @@ for (const f of files) {
   assert(image?.startsWith(site) && fs.existsSync(path.join(S, image.slice(site.length))), f + ' og:image'); shared.push(image.slice(site.length + 1));
   assert.equal(t.match(/<h1/g)?.length, 1, f + ' h1');
   assert(t.replace(/<(script|style|svg)[\s\S]*?<\/\1>|<[^>]+>/g, '').replace(/\s+/g, ' ').length > 300, f + ' 본문');
-  assert(t.includes('출처: <a') && t.includes('GenRank.com') && t.includes('마지막으로 받았습니다'), f + ' 출처');
+  assert(/class="by" href="[^"]*">출처: GenRank\.com</.test(t.split('<h1')[0]) && t.split('출처: GenRank.com').length > 2 && t.includes('마지막으로 받았습니다'), f + ' 출처');
   assert(map.includes(url), f + ' sitemap');
   assert(!titles.has(title), `title 겹침 ${f} ${titles.get(title)}`); titles.set(title, f);
   for (const [, h] of t.matchAll(/(?:href|src)="(?!https?:|tel:|data:|#)([^"?#]+)/g)) assert(fs.existsSync(path.join(S, path.dirname(f), h)), `${f} 끊긴 링크 ${h}`);

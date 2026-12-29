@@ -19,7 +19,7 @@ async function phone(width, height) {
   const send = (method, params = {}) => new Promise((ok, no) => { const id = ++seq; wait.set(id, m => m.error ? no(new Error(m.error.message)) : ok(m.result)); ws.send(JSON.stringify({ id, method, params })); });
   const js = async expression => { const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description); return r.result.value; };
   await send('Runtime.enable'); await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true }); await send('Emulation.setTouchEmulationEnabled', { enabled: true });
-  return { js, errors, open: async u => { await send('Page.navigate', { url: 'about:blank' }); await send('Page.navigate', { url: u }); await sleep(1500); for (let i = 0; i < 50 && await js(`document.body.classList.contains('wait')`); i++) await sleep(200); },
+  return { js, errors, send, open: async u => { await send('Page.navigate', { url: 'about:blank' }); await send('Page.navigate', { url: u }); await sleep(1500); for (let i = 0; i < 50 && await js(`document.body.classList.contains('wait')`); i++) await sleep(200); },
     // 손가락으로 누르듯 화면 좌표를 누른다. 가려져 있거나 44px보다 작으면 실패
     tap: async (sel, text) => { const p = await js(`(() => { const e = [...document.querySelectorAll(${JSON.stringify(sel)})].find(e => e.offsetParent !== null && e.textContent.includes(${JSON.stringify(text || '')})); if (!e) return null; e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return { x, y, h: r.height, hit: e.contains(document.elementFromPoint(x, y)) }; })()`);
       assert(p, `누를 것이 없음 ${sel} ${text || ''}`); assert(p.hit && p.h >= 43.5, `누를 수 없음 ${sel} ${text || ''} ${JSON.stringify(p)}`);
@@ -30,7 +30,12 @@ async function phone(width, height) {
 }
 const a = await phone(390, 844), b = await phone(360, 740), c = await phone(360, 740), text = (p, s) => p.js(`document.querySelector(${JSON.stringify(s)})?.innerText || ''`);
 try {
-  await a.open(SITE + '/'); await a.shot('a1.png'); await a.fits('첫 화면');
+  // 자료를 못 받거나 찾는 이름이 없으면 화면에서 알린다
+  await a.send('Network.enable'); await a.send('Network.setBlockedURLs', { urls: ['*halls.json*'] }); await a.open(SITE + '/'); assert.match(await text(a, '#fail'), /불러오지 못했습니다[\s\S]*다시 불러오기/); await a.fits('오류'); await a.shot('a0.png'); await a.send('Network.setBlockedURLs', { urls: [] });
+  await a.open(SITE + '/'); await a.shot('a1.png'); await a.fits('첫 화면'); assert.match(await text(a, '.home .by'), /^출처: GenRank\.com$/);
+  await a.js(`(() => { const q = document.querySelector('#q'); q.value = '없는이름'; q.dispatchEvent(new Event('input')); })()`); await sleep(500); assert.match(await text(a, '#hits'), /없습니다/); await a.fits('빈 결과'); await a.shot('a01.png'); await a.tap('#hits button', '모두 보기'); assert(await a.js(`document.querySelector('main>.all').open`));
+  // 바로 보기: 한 번 누르면 그 자리에서 세 곳이 펼쳐진다
+  await a.open(SITE + '/'); await a.tap('.quick a', '부산'); assert.match(await text(a, '#where'), /^부산/); assert.equal(await a.js(`document.querySelectorAll('.top tbody tr').length`), 3); await a.fits('바로 보기'); await sleep(900); await a.shot('a02.png'); await a.js('localStorage.clear()'); await a.open(SITE + '/');
   await a.js(`(() => { const q = document.querySelector('#q'); q.value = '수원'; q.dispatchEvent(new Event('input')); })()`); await sleep(500);
   await a.tap('#hits button', '수원'); assert.equal(await a.js(`document.querySelectorAll('.top tbody tr').length`), 3); assert.equal(await a.js(`document.querySelectorAll('.fold[open]').length`), 1); await a.fits('세 곳'); await a.js('scrollTo(0, document.querySelector(".top").offsetTop - 12)'); await a.shot('a2.png');
   // 한 묶음을 열면 다른 묶음은 닫히고, 방금 연 제목이 화면 안에 있어야 한다

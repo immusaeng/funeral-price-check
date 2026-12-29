@@ -1,10 +1,14 @@
 // 모든 화면 공용: 비교판, 검색, 내 위치, 가족에게 보내기
+// 화면에서 알리는 상태(모두 맨 위 #fail이나 검색칸 아래 #hits, #where에 나온다)
+//   느린 응답: 2초가 넘으면 "불러오는 중", 15초가 넘으면 멈추고 "응답이 늦습니다"와 다시 불러오기
+//   오류: 전국 자료를 못 받으면 "불러오지 못했습니다"와 다시 불러오기, GenRank.com API 갱신에 실패한 날은 실패한 단계와 날짜
+//   빈 결과: 찾는 이름이 없으면 "맞는 지역이나 장례식장이 없습니다"와 전체 지역 열기, 내 위치 근처에 조사한 지역이 없으면 그 거리
 import { compare, dot, preview, counted, guide, talk, deal, plan, fwd, line, esc, josa, much, thrift, OPT, CARS, EAT } from './compare.mjs';
 const $ = id => document.getElementById(id), root = document.body.dataset.root;
 fetch(root + 'status.json', { cache: 'no-store' }).then(r => r.json()).then(s => {
   if (s.ok) return;
   $('fail').textContent = `${s.date} 자동 갱신에서 ${s.reason}에 실패했습니다. 지금 보이는 AI 답은 ${document.body.dataset.got}에 받은 자료입니다.`; $('fail').hidden = false;
-}).catch(() => {});
+}).catch(() => { if ($('fail').hidden) { $('fail').textContent = '자동 갱신 상태를 확인하지 못했습니다. 인터넷 연결을 확인하고, AI 답 옆의 측정 날짜를 봐 주세요.'; $('fail').hidden = false; } });
 $('stale').hidden = Date.now() - Date.parse(document.body.dataset.week) <= 10 * 864e5;
 
 const send = async (b, text, url) => {
@@ -48,7 +52,7 @@ if ($('board')) {
   };
   const paint = (focus) => {
     const open = new Set([...board.querySelectorAll('details[open]')].map(d => d.id));
-    document.querySelector('.less')?.remove(); $('demo')?.replaceWith(board); // 고른 뒤에는 예시 접힘을 푼다
+    document.querySelector('.less')?.remove(); $('demo')?.replaceWith(board); // 고른 뒤에는 예시 제목과 지역 금액을 치운다
     board.innerHTML = compare(keys.map(k => hall.get(k)), o);
     for (const d of board.querySelectorAll('details')) if (d.className !== 'memo c0' || [...open].some(i => i.startsWith('memo-') && $(i))) d.open = open.has(d.id);
     for (const b of document.querySelectorAll('[data-add]')) { const on = keys.includes(b.dataset.add); b.setAttribute('aria-pressed', on); b.textContent = on ? '비교 중' : '비교에 넣기'; }
@@ -106,8 +110,8 @@ if ($('board')) {
   const link = () => { const u = new URL(location.href); u.searchParams.set('s', '1'); return u.href.replaceAll('%2C', ','); };
   let last; try { last = localStorage.getItem('last'); } catch {}
   if ($('last') && last && !url.search) { $('last').firstElementChild.href = 'index.html' + last; $('last').hidden = false; }
-  const slow = setTimeout(() => { $('fail').textContent = '전국 자료를 불러오는 중입니다. 지금 보이는 비교는 그대로 쓸 수 있습니다.'; $('fail').hidden = false; }, 3000);
-  const ready = fetch(root + 'halls.json').then(r => { if (!r.ok) throw Error(r.status); return r.json(); }).then(d => {
+  const slow = setTimeout(() => { $('fail').textContent = '전국 자료를 불러오는 중입니다. 지금 보이는 비교는 그대로 쓸 수 있습니다.'; $('fail').hidden = false; }, 2000);
+  const ready = fetch(root + 'halls.json', { signal: AbortSignal.timeout?.(15000) }).then(r => { if (!r.ok) throw Error(r.status); return r.json(); }).then(d => {
     clearTimeout(slow); if ($('fail').textContent.startsWith('전국')) $('fail').hidden = true;
     data = d; o.fires = d.fires; o.typ = d.typ; hall = new Map(d.halls.map(h => [h.k, h])); drawKept(); if ($('last') && !$('last').hidden) $('last').lastElementChild.textContent = news(last);
     let q; try { q = read(url.search + url.hash); } catch { q = read(url.search); }
@@ -116,7 +120,7 @@ if ($('board')) {
     if (c.length) { keys = c; auto = []; o.pick = Object.fromEntries(q.pick); Object.assign(o, { final: q.final, memo: q.memo, who: q.who, id: q.id, me: q.me, joined: q.joined, full: q.full.map(k => hall.get(k)) }); if ($('where')) $('where').textContent = `저장된 비교를 열었습니다. ${o.shared ? '' : news(url.search)}`; }
     if (url.search) paint();
   });
-  ready.catch(() => { clearTimeout(slow); document.body.classList.remove('wait'); $('fail').innerHTML = '전국 자료를 불러오지 못했습니다. 지금 보이는 비교는 볼 수 있지만 다른 곳으로 바꿀 수 없습니다. <button type="button" onclick="location.reload()">다시 불러오기</button>'; $('fail').hidden = false; $('hits')?.replaceChildren(); });
+  ready.catch(e => { clearTimeout(slow); document.body.classList.remove('wait'); $('fail').innerHTML = (e.name === 'TimeoutError' ? '응답이 늦어 전국 자료를 받지 못했습니다. ' : '전국 자료를 불러오지 못했습니다. ') + '지금 보이는 비교는 볼 수 있지만 다른 곳으로 바꿀 수 없습니다. <button type="button" onclick="location.reload()">다시 불러오기</button>'; $('fail').hidden = false; $('hits')?.replaceChildren(); });
 
   // 통화 중 화면: 질문 하나씩 크게, 답은 단추로. 적은 답은 아래 메모 칸과 같은 곳에 담긴다
   const box = document.createElement('dialog'); box.id = 'talk'; box.setAttribute('aria-label', '통화하면서 적기'); document.body.append(box);
@@ -185,15 +189,18 @@ if ($('board')) {
       if (!data && $('q').value) $('hits').innerHTML = '<p>장례식장 목록을 불러오는 중입니다.</p>';
       await ready; const v = norm($('q').value); if (!v) return $('hits').replaceChildren();
       const rs = data.regions.filter(r => (norm(r.name) + ' ' + r.ask).includes(v)).sort((a, b) => a.name.includes(' ') - b.name.includes(' ')).slice(0, 4), hs = data.halls.filter(h => [h.n, ...h.x].some(n => norm(n).includes(v)) || norm(h.g).includes(v)).sort((a, b) => (b.c?.[0] || 0) - (a.c?.[0] || 0)).slice(0, 8 - rs.length);
-      $('hits').innerHTML = rs.map(r => `<button type="button" data-r="${r.slug}">${esc(r.name)} 세 곳 비교하기</button>`).join('') + hs.map(h => `<button type="button" data-h="${h.k}"><b>${esc(h.n)}</b> ${esc(h.g)}</button>`).join('') || '<p>맞는 지역이나 장례식장이 없습니다. 이름을 짧게 줄이거나 시·군·구 이름을 넣어 보세요.</p>';
+      $('hits').innerHTML = rs.map(r => `<button type="button" data-r="${r.slug}">${esc(r.name)} 세 곳 비교하기</button>`).join('') + hs.map(h => `<button type="button" data-h="${h.k}"><b>${esc(h.n)}</b> ${esc(h.g)}</button>`).join('') || '<p>맞는 지역이나 장례식장이 없습니다. 이름을 짧게 줄이거나 시·군·구 이름을 넣어 보세요.</p><button type="button" data-all>조사한 지역 모두 보기</button>';
     });
     $('hits').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+      if ('all' in b.dataset) { const d = document.querySelector('main>.all'); d.open = true; return d.scrollIntoView(); }
       if (b.dataset.r) return region(data.regions.find(r => r.slug === b.dataset.r));
       const h = hall.get(b.dataset.h);
       // 처음 고른 곳은 같은 시도에서 AI가 많이 말한 두 곳과 바로 나란히 놓는다
       if (!mine++) { keys = [h.k]; auto = data.halls.filter(x => x !== h && x.g.split(' ')[0] === h.g.split(' ')[0] && x.r.length && x.p).sort((a, b) => (b.g === h.g) - (a.g === h.g) || (b.c?.[0] || 0) - (a.c?.[0] || 0)).slice(0, 2).map(x => x.k); keys.push(...auto); } else add(h.k);
       paint(); $('hits').replaceChildren(); $('q').value = '';
       $('where').textContent = auto.some(a => keys.includes(a)) ? '고른 곳을 같은 구나 시도에서 요금과 주차가 공개된 두 곳과 나란히 놓았습니다. 더 찾으면 그곳으로 바뀝니다.' : '고른 세 곳입니다.'; });
+    // 바로 보기: 자료가 있으면 이 화면에서 바로 펼치고, 아직이면 그 지역 화면으로 간다
+    document.querySelector('.quick').addEventListener('click', e => { const a = e.target.closest('[data-quick]'); if (!a || !data) return; e.preventDefault(); region(data.regions.find(r => r.slug === a.dataset.quick)); });
     // 장례식장 좌표는 없다. 조사한 지역의 시·구청 부근 좌표로 가장 가까운 지역을 고른다
     $('near').addEventListener('click', () => {
       const fail = e => { $('where').textContent = e?.code === 1 ? '위치 권한이 꺼져 있습니다. 브라우저 설정에서 허용하거나 지역 이름을 넣어 주세요.' : '위치를 읽지 못했습니다. 지역 이름을 넣어 주세요.'; };
