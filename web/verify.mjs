@@ -22,14 +22,14 @@ for (const f of files) {
   assert(map.includes(url), f + ' sitemap');
   assert(!titles.has(title), `title 겹침 ${f} ${titles.get(title)}`); titles.set(title, f);
   for (const [, h] of t.matchAll(/(?:href|src)="(?!https?:|tel:|data:|#)([^"?#]+)/g)) assert(fs.existsSync(path.join(S, path.dirname(f), h)), `${f} 끊긴 링크 ${h}`);
-  const k = f.includes('/') ? f.split('/')[0] + '/' : ['index.html', 'check.html'].includes(f) ? f : '지역'; kinds[k] = (kinds[k] || 0) + 1;
+  const k = f.includes('/') ? f.split('/')[0] + '/' : ['index.html', 'binso.html', 'check.html'].includes(f) ? f : '지역'; kinds[k] = (kinds[k] || 0) + 1;
 }
 assert.equal(map.length, files.length, 'sitemap 수');
 assert(read('robots.txt').includes('sitemap.xml') && !/Disallow: \/\s*$/m.test(read('robots.txt')), 'robots');
 // 바깥 링크: GenRank.com 장례식장·질문·지역 주소는 API로 받은 이름과 같아야 한다
 const ext = new Map(); for (const f of files) for (const [, h] of read(f).matchAll(/<a [^>]*href="(https?:[^"]+)"/g)) { const u = new URL(h.replaceAll('&amp;', '&')); if (!ext.has(u.href)) ext.set(u.href, f); }
 const snaps = path.join(S, '../../data/snapshots');
-if (fs.existsSync(snaps)) { const res = JSON.parse(fs.readFileSync(path.join(snaps, fs.readdirSync(snaps).sort().at(-1), 'results.json'))).results, hist = fs.readdirSync(path.join(S, '../../data/history')).map(f => JSON.parse(fs.readFileSync(path.join(S, '../../data/history', f)))), slugs = { q: new Set(res.map(q => q.question.slug)), e: new Set([...res.flatMap(q => q.responses.flatMap(a => (a.entities || []).map(e => e.slug))), ...hist.flatMap(h => h.entities.map(e => e.slug))]) };
+if (fs.existsSync(snaps)) { const mem = fs.readdirSync(path.join(S, '../../data/memorial')).flatMap(f => JSON.parse(fs.readFileSync(path.join(S, '../../data/memorial', f))).results), res = [...JSON.parse(fs.readFileSync(path.join(snaps, fs.readdirSync(snaps).sort().at(-1), 'results.json'))).results, ...mem], hist = fs.readdirSync(path.join(S, '../../data/history')).map(f => JSON.parse(fs.readFileSync(path.join(S, '../../data/history', f)))), slugs = { q: new Set([...res.map(q => q.question.slug), 'care-funeral-best-eco-burial-2', 'care-funeral-best-general-2']), e: new Set([...res.flatMap(q => q.responses.flatMap(a => (a.entities || []).map(e => e.slug))), ...hist.flatMap(h => h.entities.map(e => e.slug))]) };
   for (const [u, f] of ext) { const m = /genrank\.com\/ko-kr\/([qe])\/(.+)$/.exec(u); if (m) assert(slugs[m[1]].has(decodeURIComponent(m[2])), `${f} API에 없는 GenRank.com 주소 ${u}`); } }
 // --links: 종류마다 세 개씩 실제로 열어 본다. 없는 주소(404, 410)와 서버 오류는 실패, 403과 429는 스크립트를 막은 것이라 확인 못 함으로 센다
 if (process.argv.includes('--links')) {
@@ -58,10 +58,10 @@ for (const h of data.halls) assert.equal(checks(h).some(c => !c.ok), read(`h/${h
 console.log('AI가 한 말', lines + '문장, 두 갈래 이상', twice + '문장, 갈래 빠짐 0');
 // 전화 단추는 정부 자료의 번호여야 한다. 화면의 전화 링크는 모두 정부 자료에 있는 장례식장이나 화장시설 번호다
 const gov = path.join(S, '../../data/funeral/funeral-list.json'), dg = s => String(s || '').replace(/\D/g, '');
-if (fs.existsSync(gov)) { const id = r => crypto.createHash('sha1').update(r[2] + r[3]).digest('hex').slice(0, 8), tels = new Map(JSON.parse(fs.readFileSync(gov)).slice(1).map(r => [id(r), dg(r[4])])); let n = 0; const known = new Set([...tels.values(), ...data.fires.map(f => dg(f[3]))]);
+if (fs.existsSync(gov)) { const id = r => crypto.createHash('sha1').update(r[2] + r[3]).digest('hex').slice(0, 8), tels = new Map(JSON.parse(fs.readFileSync(gov)).slice(1).map(r => [id(r), dg(r[4])])); let n = 0; const known = new Set([...tels.values(), ...data.fires.map(f => dg(f[3])), ...JSON.parse(fs.readFileSync(path.join(path.dirname(gov), 'rest-list.json'))).map(r => dg(r[5]))]);
   for (const h of data.halls) { const t = one(read(`h/${h.k}.html`), /href="tel:([^"]*)"/); assert.equal(dg(h.t), tels.get(h.k), h.n + ' 전화'); if (h.t) { assert.equal(dg(t), tels.get(h.k), h.n + ' 전화 단추'); n++; } }
   for (const f of files) for (const [, p] of read(f).matchAll(/href="tel:([^"]*)"/g)) assert(known.has(dg(p)), `${f} 정부 자료에 없는 전화 ${p}`);
-  assert(!files.some(f => /228-2401/.test(read(f))) && /화장장 번호 031-228-2400/.test(read('index.html')), '수원시연화장 번호');
+  assert(!files.some(f => /228-2401/.test(read(f))) && /화장장 번호 031-228-2400/.test(read('binso.html')), '수원시연화장 번호');
   console.log('전화 단추', n + '곳 정부 자료와 같음, 다른 번호 0'); }
 // 주차 숫자가 엇갈리는 곳에서는 댈 수 있다거나 모자란다고 말하지 않는다
 for (const h of data.halls) if (checks(h).some(c => c.k === '주차' && !c.ok)) assert(/엇갈림/.test(parking(h, OPT)) && !/\d대 모자람|빈소 몫 약/.test(read(`h/${h.k}.html`).replace(/<blockquote>[\s\S]*?<\/blockquote>/g, "")), h.n + ' 엇갈린 주차');
@@ -72,13 +72,13 @@ for (const h of data.halls) for (const [t, w, p] of h.r) assert(w >= 5e4 && w <=
 assert(!files.some(f => /<td>(관|수의|염습)<\/td>/.test(read(f))), '용품 최저가는 싣지 않는다');
 assert(!cut(data.halls.find(h => h.n === '아주대학교병원장례식장')), '아주대학교병원의 주차·동문 혜택은 빈소 감면이 아니다');
 // 앞세우는 숫자는 첫 화면과 점검 화면이 같고, 질문 화면의 이름 수를 모두 더하면 점검 화면의 이름 수다
-const check = read('check.html'), head = /지역 (\d+곳 중 \d+곳)에/.exec(check)[1]; assert(!read('index.html').includes(head), '첫 화면에는 지역 수를 앞세우지 않는다');
+const check = read('check.html'), head = /지역 (\d+곳 중 \d+곳)에/.exec(check)[1]; assert(!read('binso.html').includes(head), '첫 화면에는 지역 수를 앞세우지 않는다');
 // 지역 화면 맨 위의 금액은 점검 화면의 지역 칸과 같다
 for (const [, s, w] of check.matchAll(/<div class="gap"[^>]*><a href="([\w-]+)\.html"><b>[^<]*<\/b><span>(.*?) 덜 듦<\/span>/g)) assert(read(s + '.html').replace(/<\/?strong[^>]*>/g, '').includes(`AI가 가장 많이 말한 곳보다 ${w} 덜 드는 곳이 있습니다`), s + ' 지역 금액');
 // AI 추천의 뿌리: 받은 원문에서 따로 다시 센다. sources.mjs의 함수를 빌리지 않고 주소 글자로만 본다
 if (fs.existsSync(snaps)) { const res = JSON.parse(fs.readFileSync(path.join(snaps, fs.readdirSync(snaps).sort().at(-1), 'results.json'))).results, all = res.flatMap(q => q.responses);
   const [, n, m] = /AI 답 (\d+)개 중 (\d+)개가 같은 사이트 하나를/.exec(check), host = /<section id="root">[\s\S]*?\(([\w.-]+\.\w+)\)/.exec(check)[1], has = (a, h) => (a.citations || []).some(c => new RegExp('^https?://([\\w-]+\\.)*' + h.replaceAll('.', '\\.') + '(/|$)').test(c.url));
-  assert.deepEqual([+n, +m], [all.length, all.filter(a => has(a, host)).length], '같은 사이트를 붙인 답의 수'); assert(read('index.html').includes(`AI 답 ${n}개 중 ${m}개가 같은 사이트`), '첫 화면의 사실');
+  assert.deepEqual([+n, +m], [all.length, all.filter(a => has(a, host)).length], '같은 사이트를 붙인 답의 수'); assert(read('binso.html').includes(`AI 답 ${n}개 중 ${m}개가 같은 사이트`), '첫 화면의 사실');
   assert.equal((/<div class="soil">[\s\S]*?<\/div>/.exec(check)[0].match(/class="on"/g) || []).length, +m, '지역 점의 수');
   let same = 0; const off = [], who = { anthropic: 'Claude', google: 'Gemini', openai: 'ChatGPT', 'google-ai-overview': '구글 AI 개요', 'naver-ai-mode': '네이버 AI탭', 'naver-ai-overview': '네이버 AI 브리핑' }, ai = id => who[id.split('/')[1]] || who[id.split('/')[0]];
   for (const h of data.halls.filter(h => h.d)) { const said = h.d.l.map(x => x[0]).sort().join(), on = h.d.l.filter(x => x[1]);
@@ -93,10 +93,17 @@ assert(/울산전문장례식장[^.]*평수가 없어/.test(read('ulsan.html').r
 { const a = { k: 'a', z: '가', r: [['', 3e5, 50]], m: 1e5, s: 3000 }, b = { ...a, k: 'b', z: '나', s: 0 }; assert(sum([a], OPT).includes('가 110만 원.')); assert(/가 80만 원, 나 80만 원\. 안치료까지 더한 값이라 빈소 요금만 견준 차이와 다릅니다\. 음식값은 공개하지 않은/.test(sum([a, b], OPT))); assert(/합계를 내지 않았/.test(sum([{ ...a, m: 0 }, b], OPT))); }
 // 빈소 말고 드는 돈: 원문을 눈으로 확인한 수원 세 곳의 값이 그대로 나오고, 전국 값이 있을 수 없는 범위로 나가지 않아야 한다
 { const { halls, typ } = JSON.parse(read('halls.json')), y = n => halls.find(h => h.n.startsWith(n))?.y; assert.deepEqual([y('아주대학교병원').d, y('경기도의료원 수원병원').m[0], y('경기도의료원 수원병원').l[0], y('수원시연화장').d, y('수원시연화장').a], [400000, 4000, 480000, 100000, [300000, 850000]]); assert(typ.m[0] > 250 && typ.d[0] > 500 && halls.every(h => !h.y?.m || (h.y.m[0] >= 1500 && h.y.m[0] <= 20000)) && halls.every(h => !h.y?.d || (h.y.d >= 80000 && h.y.d <= 1000000))); }
-const nine = data.halls.flatMap(h => checks(h)).filter(c => !c.na), bad = nine.filter(c => !c.ok).length; assert(!/\d건/.test(read('index.html').split('id="demo"')[0]) && check.includes(`숫자 ${nine.length}건 중 ${bad}건이`), '앞세우는 숫자는 하나');
+const nine = data.halls.flatMap(h => checks(h)).filter(c => !c.na), bad = nine.filter(c => !c.ok).length; assert(!/\d건/.test(read('binso.html').split('id="demo"')[0]) && check.includes(`숫자 ${nine.length}건 중 ${bad}건이`), '앞세우는 숫자는 하나');
 assert.equal((check.match(/전화 확인 전/g) || []).length, data.halls.flatMap(h => checks(h)).filter(c => c.k === '주차' && !c.ok).length, '전화 확인 전 표시'); assert(files.every(f => read(f).includes('/issues/new')), '정정 요청 링크');
 assert.equal(files.filter(f => f.startsWith('q/')).reduce((n, f) => n + +/장례식장 이름 (\d+)개를 말했/.exec(read(f))[1], 0), +/지역별로 세어 (\d+)개/.exec(check)[1], '이름 수의 합');
 assert.equal((check.match(/class="(gap|same|tie)"/g) || []).length, +head.split('곳')[0], '지역 칸 수'); assert.equal(check.match(/class="gap"/g).length, +/중 (\d+)/.exec(head)[1], '노란 칸 수');
+// 모실 곳: 첫 HTML에 벽이 다 들어 있고, 답의 수는 원문에서 글자로만 다시 센다. 공식 근거(주소와 날짜)가 없는 곳은 판정하지 않는다
+{ const t = read('index.html'), P = JSON.parse(read('places.json')), w = P.stat; assert.equal(t.match(/<li class="(in|out|full|no|ask|pri|none)"/g).length, P.ai.length, '칸 수'); assert.equal(P.ai.length, w.places);
+  for (const p of P.ai) { assert(!!(p.x || p.r) === !!p.o && /\/ko-kr\/e\//.test(p.e), p.n); if (p.x || (p.r && !p.r.out)) assert(/^https:/.test(p.u) && /^\d{4}-\d\d-\d\d$/.test(p.d), p.n + ' 공식 근거 없는 판정'); }
+  for (const p of P.pub) for (const f of p.f) assert(f[1] >= 3e4 && f[1] <= 5e6 && (!f[2] || f[2] > f[1]), p.n + ' 사용료 ' + f);
+  const dir = path.join(S, '../../data/memorial'); if (fs.existsSync(dir)) { const l = fs.readdirSync(dir).sort().slice(-4).flatMap(f => JSON.parse(fs.readFileSync(path.join(dir, f))).results.flatMap(q => q.responses)), sky = l.filter(a => (a.entities || []).some(e => e.name === '국립하늘숲추모원')); assert.deepEqual([l.length, sky.length], [w.total, w.sky], '모실 곳 답의 수'); if (!w.skyTold) assert(!sky.some(a => a.response_text.split('\n').some(s => /하늘숲/.test(s) && /만장|마감|종료/.test(s))), '하늘숲 만장을 알린 답');
+    assert.equal((check.match(/알리지 않음<\/cite>|알림<\/cite>/g) || []).length, w.sky, '점검 화면의 하늘숲 답'); }
+  console.log('모실 곳', P.ai.length + '칸, 공설', w.pub + '곳 중 공식 확인', w.checked + '곳, 그 밖의 공설', P.pub.length + '곳. 답', w.total + '개 중', w.limited + '개에 만장이나 관내 전용,', w.told + '개가 알림'); }
 // 화장시설 요금: 관내가 관외보다 비싸지 않다
 assert(data.fires.length > 40 && data.fires.every(f => !f[4] || !f[5] || f[4] <= f[5]), '화장시설');
 assert.deepEqual(['수원시연화장 승화원', '서울시립승화원', '부산영락공원'].map(n => data.fires.find(f => f[2] === n).slice(4)), [[150000, 1000000], [120000, 1000000], [120000, 480000]], '화장 요금 예문');

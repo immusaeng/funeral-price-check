@@ -11,6 +11,8 @@
 !web/
 !web/*.mjs
 !web/app.js
+!web/places.js
+!web/phones.webp
 !web/style.css
 !web/phone.css
 !web/og.png
@@ -34,6 +36,9 @@
 !web/site/style.css
 !web/site/phone.css
 !web/site/halls.json
+!web/site/places.json
+!web/site/places.js
+!web/site/places.mjs
 !web/site/status.json
 !web/site/sitemap.xml
 !web/site/robots.txt

@@ -33,4 +33,11 @@ if (rows[0]?.[2] !== '시설명' || rows.length < 1000) throw new Error('시설 
 if (fire[0]?.[2] !== '시설명' || fire.length < 40) throw new Error('화장시설 목록 형식이 달라졌습니다');
 fs.writeFileSync(path.join(dir, 'funeral-list.json'), JSON.stringify(rows));
 fs.writeFileSync(path.join(dir, 'fire-list.json'), JSON.stringify(fire));
+// 모실 곳: 자연장지, 봉안시설. 묘지는 AI가 말한 이름을 잇는 데만 쓴다. [종류, 시도, 시군구, 이름, 주소, 전화, 누리집, 공설|사설]
+const rest = [3, 4, 5].flatMap(n => {
+  const l = sheet(n);
+  if (l[0]?.[2] !== '시설명' || l.length < 100 || !l.some(r => r[13] === '공설')) throw new Error('모실 곳 목록 형식이 달라졌습니다 ' + n);
+  return l.slice(1).filter(r => r[2]).map(r => [['자연장', '봉안', '묘지'][n - 3], r[0], r[1], r[2].replace(/\s+/g, ' ').trim(), r[3], r[4] || '', r[6] || '', r[13]]);
+});
+fs.writeFileSync(path.join(dir, 'rest-list.json'), JSON.stringify(rest));
 console.log('장례식장', rows.length - 1, '곳, 가격 파일', (fs.statSync(path.join(dir, 'prices.csv')).size / 1e6).toFixed(1), 'MB');

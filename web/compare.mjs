@@ -150,7 +150,7 @@ export const parking = (h, o) => share(h) == null ? NOPARK : torn(h) ? '주차 �
 const base = (h, o) => { const r = roomOf(h, o); return r ? `${r[2] ? r[2] + '평 방' : '평수 미공개'} ${LONG(o)} 요금` : ''; };
 export const counted = (h, o) => { const n = (o.memo?.[h.k] || []).filter((x, i) => i !== 5 && x?.trim()).length, who = o.memo?.[h.k]?.[5]?.trim(); return n ? `${who ? who + ', ' : ''}답 ${n}개` : o.who?.[h.k] ? `${o.who[h.k]} 님이 걸 곳` : '아직 적지 않음'; };
 const tel = h => h.t ? `<a class="tel" data-call="${h.k}" href="tel:${h.t.replace(/[^\d+]/g, '')}"><span>${esc(h.z)}에 전화</span> <span>${esc(h.t)}</span></a>` : '<span class="none">전화번호 미공개</span>';
-const decide = (h, o, many) => `<button type="button" class="pick" data-pick="${h.k}" aria-pressed="${o.final === h.k}">${o.final === h.k ? '정한 곳. 누르면 취소' : '여기로 정하기'}</button>${many ? `<button type="button" class="drop" data-drop="${h.k}" aria-label="${esc(h.n)}, 후보에서 지우기">후보에서 지우기</button>` : ''}`;
+const decide = (h, o, many) => `<button type="button" class="pick" data-pick="${h.k}" aria-pressed="${o.final === h.k}">${o.final === h.k ? '정한 곳. 누르면 취소' : '여기로 정하기'}</button>${o.final === h.k ? '<button type="button" class="pick" data-guide>안내 보내기</button>' : ''}${many ? `<button type="button" class="drop" data-drop="${h.k}" aria-label="${esc(h.n)}, 후보에서 지우기">후보에서 지우기</button>` : ''}`;
 // GenRank.com에 이름이 둘 이상으로 나뉘어 있는 곳은 모두 잇는다
 export const split = l => `GenRank.com에는 ${l.length}개 이름으로 나뉘어 있습니다: ${l.map(([n, u]) => `<a href="${esc(u)}">${esc(n)}</a>`).join(' ')}`;
 // 가족이 받을 화면: 누가 어디에 전화해 무엇을 들었는지. 보내기 전에 미리 보고, 받은 사람에게는 맨 위에 그대로 나온다
@@ -184,15 +184,15 @@ ${hs.map((h, c) => { const [a, b] = v[k](h) || []; return `<div class="cost1 c${
 <p class="sub">요금표에 적힌 가장 낮은 값입니다. 한 끼에 반찬, 고기, 떡은 들어 있지 않습니다. 영구차는 거리에 따라 달라 금액 옆에 요금표의 기준을 그대로 옮겼습니다. 상조에 들었다면 염습·입관을 하는 장례지도사와 영구차가 상품에 들어 있는지 먼저 확인하세요.</p>`);
 }
 // 조문객에게 보낼 안내문. 링크를 열지 않아도 되도록 글로 다 적는다. 이름과 시각은 주소에도 서버에도 남기지 않는다
-export const guide = (h, g = {}) => ['[조문 안내]', g.who?.trim() && `고인과 상주: ${g.who.trim()}`, `빈소: ${h.n}${g.room?.trim() ? ' ' + g.room.trim() : ''}`, `주소: ${h.a.replace(/ *\(.*?\)/g, '')}`, h.t && `전화: ${h.t}`, g.out?.trim() && `발인: ${g.out.trim()}`,
+export const guide = (h, g = {}) => ['[조문 안내]', g.who?.trim() && `고인과 상주: ${g.who.trim()}`, `빈소: ${h.n}${g.room?.trim() ? ' ' + g.room.trim() : ''}`, `주소: ${h.a.replace(/ *\(.*?\)/g, '')}`, h.t && `전화: ${h.t}`, g.out?.trim() && `발인: ${g.out.trim()}`, g.fire?.trim() && `화장장: ${g.fire.trim()}`, g.rest?.trim() && `장지: ${g.rest.trim()}`,
   `주차: ${h.p == null || torn(h) ? '주차 대수는 장례식장에 확인해 주세요.' : `전체 ${h.p.toLocaleString()}대를 빈소 ${h.b || '여러 '}곳이 함께 씁니다.${share(h) != null && share(h) < 50 ? ' 붐비면 자리가 모자랄 수 있습니다.' : ''}`}`].filter(Boolean).join('\n');
-const ASKS = [['who', '고인과 상주 이름', '예: 고 김○○, 상주 김○○'], ['room', '빈소 호실', '예: 3호실'], ['out', '발인 날짜와 시각', '예: 12월 28일 오전 7시']];
+const ASKS = [['who', '고인과 상주 이름', '예: 고 김○○, 상주 김○○'], ['room', '빈소 호실', '예: 3호실'], ['out', '발인 날짜와 시각', '예: 12월 28일 오전 7시'], ['fire', '화장장', '예: 수원시연화장 승화원'], ['rest', '장지', '예: 국립기억의숲']];
 // 장례식장을 정한 뒤 챙길 것: 화장장 요금, 조문객 안내
 function after(hs, o) {
   const f = hs.find(h => h.k === o.final), at = new Set(hs.map(h => h.g.split(' ')[0])), city = new Set(hs.map(h => h.g.split(' ')[1])), near = (o.fires || []).filter(x => at.has(x[0])).sort((a, b) => city.has(b[1].split(' ')[0]) - city.has(a[1].split(' ')[0]) || !!(b[4] && b[5]) - !!(a[4] && a[5]));
   const row = x => `<tr><td>${esc(x[2])}<small>${esc(x[1])}${x[3] ? ` <a href="tel:${x[3].replace(/[^\d+]/g, '')}">화장장 번호 ${esc(x[3])}</a>` : ''}</small></td><td>${x[4] ? won(x[4]) : '전화로 확인'}</td><td>${x[5] ? won(x[5]) : '전화로 확인'}</td></tr>`, table = l => `<table class="fires"><tr><th>화장시설</th><th>관내</th><th>관외</th></tr>${l.map(row).join('')}</table>`;
-  return fold('after', 'after', '정한 뒤 챙길 것', '화장장 요금, 조문객에게 보낼 안내', `${near.length ? `<h3>화장장 요금</h3><p>고인의 주소가 그 화장시설의 관내인지에 따라 달라집니다. 15세 이상 일반 요금입니다.</p>${table(near.slice(0, 3))}${near.length > 3 ? `<details class="how" id="how-fires"><summary>${[...at].join('·')}의 다른 화장시설 ${near.length - 3}곳</summary>${table(near.slice(3))}</details>` : ''}<p class="sub">어디까지 관내로 보는지는 시설마다 다릅니다. 예약하기 전에 전화로 확인하세요.</p>` : ''}
-<h3>조문객에게 보낼 안내</h3>${f ? `<p>${esc(f.z)}의 주소와 주차를 담았습니다. 나머지를 적으면 아래 글에 들어갑니다.</p>${ASKS.map(([k, q, hint]) => `<label>${q}<input data-guest="${k}" maxlength="40" value="${esc(o.g?.[k])}" placeholder="${hint}"></label>`).join('')}<pre id="guide">${esc(guide(f, o.g))}</pre><button type="button" id="invite">조문객에게 이 글 보내기</button><p class="sub">적은 이름과 시각은 주소나 서버에 남지 않습니다. 계좌번호는 받지 않습니다.</p>` : '<p>위에서 “여기로 정하기”를 누르면 빈소 위치, 발인 시각, 주차를 담은 안내문을 여기서 만들 수 있습니다.</p>'}`);
+  return fold('after', 'after', '정한 뒤 챙길 것', '화장장 요금, 가족·지인에게 보낼 안내', `${near.length ? `<h3>화장장 요금</h3><p>고인의 주소가 그 화장시설의 관내인지에 따라 달라집니다. 15세 이상 일반 요금입니다.</p>${table(near.slice(0, 3))}${near.length > 3 ? `<details class="how" id="how-fires"><summary>${[...at].join('·')}의 다른 화장시설 ${near.length - 3}곳</summary>${table(near.slice(3))}</details>` : ''}<p class="sub">어디까지 관내로 보는지는 시설마다 다릅니다. 예약하기 전에 전화로 확인하세요.</p>` : ''}
+<h3>가족·지인에게 보낼 안내</h3>${f ? `<p>${esc(f.z)}의 주소와 주차를 담았습니다. 나머지를 적으면 아래 글에 들어갑니다.</p>${ASKS.map(([k, q, hint]) => `<label>${q}<input data-guest="${k}" maxlength="40" value="${esc(o.g?.[k])}" placeholder="${hint}"></label>`).join('')}<pre id="guide">${esc(guide(f, o.g))}</pre><button type="button" id="invite">가족·지인에게 안내 보내기</button><p class="sub">적은 이름과 시각은 주소나 서버에 남지 않습니다. 계좌번호는 받지 않습니다.</p>` : '<p>위에서 “여기로 정하기”를 누르면 빈소 위치, 발인 시각, 화장장과 장지, 주차를 담은 안내문을 여기서 만들 수 있습니다.</p>'}`);
 }
 
 export function compare(hs, o, up = '') {

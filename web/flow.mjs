@@ -1,4 +1,5 @@
 // 휴대폰 크기 화면 세 개로 눌러 보는 시험: node web/flow.mjs [그림을 둘 폴더]
+// 모실 곳 첫 화면(벽, 전국 주소, 나눠 전화하기)을 먼저 보고, 이어서 빈소 정하기를 본다
 // 첫째 화면(390x844)에서 지역 찾기 → 전화 → 답 적기 → 방 없으면 다음 곳 → 보내기, 둘째 화면(360x740, 다른 브라우저)에서 받은 주소를 연다
 import fs from 'node:fs';
 import os from 'node:os';
@@ -30,12 +31,52 @@ async function phone(width, height) {
 }
 const a = await phone(390, 844), b = await phone(360, 740), c = await phone(360, 740), text = (p, s) => p.js(`document.querySelector(${JSON.stringify(s)})?.innerText || ''`);
 try {
+  // 모실 곳: 주소를 바꾸면 벽과 공설 수가 바뀐다. 칸을 눌러 맡을 사람을 적고 보내면 받은 휴대폰에서 같은 목록이 열린다
+  const B = path.join(ROOT, 'places.json'), P = JSON.parse(fs.readFileSync(B)), { able, others, verdict } = await import('./places.mjs'), size = [];
+  for (const [p, w, h] of [[a, 390, 844], [b, 360, 740], [c, 412, 915], [c, 768, 1024], [c, 360, 740]]) { await p.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 2, mobile: true }); await p.open(SITE + '/'); await p.fits('모실 곳 ' + w);
+    const m = await p.js(`(() => { const r = s => [...document.querySelectorAll(s)].filter(e => e.offsetParent), px = e => parseFloat(getComputedStyle(e).fontSize); return { over: document.documentElement.scrollWidth - innerWidth, tap: Math.min(...r('button,select,.hero a:not(.brand a),.cells a,.band a').map(e => e.getBoundingClientRect().height)), cell: Math.min(...r('.cells b,.cells .tag,.cells a').map(px)), cols: getComputedStyle(document.querySelector('.cells')).gridTemplateColumns.split(' ').length, cut: r('.cells li').filter(e => e.scrollWidth > e.clientWidth + 1).length, top: Math.round(document.querySelector('.cells').getBoundingClientRect().top), num: Math.round(document.querySelector('#count').getBoundingClientRect().bottom) }; })()`);
+    assert(m.over <= 0 && m.tap >= 44 && m.cell >= 14 && !m.cut && m.top < h && m.num < h, `모실 곳 ${w}x${h} ${JSON.stringify(m)}`); size.push(`${w}×${h}: 가로 넘침 ${m.over}, 가장 작은 단추 ${Math.floor(m.tap)}px, 칸 글자 ${m.cell}px부터, 한 줄 ${m.cols}칸, 벽 시작 ${m.top}px`); await p.shot(`p${w}x${h}.png`); }
+  assert.match(await text(a, '#count'), /^수원시 주소로 모실 자격이 되는\s*공설 \d+곳/); assert.match(await text(a, '.fact'), /하늘숲추모원은 2023년 5월 새로 모실 자리가 다 찼습니다/);
+  const state = (p, n) => p.js(`[...document.querySelectorAll('.cells li')].find(l => l.querySelector('b').textContent.includes('${n}')).className`);
+  assert.equal(await state(a, '수원시연화장'), 'in'); assert.equal(await state(a, '부산추모공원'), 'no'); await a.tap('[data-home]', '부산'); await sleep(500); assert.equal(await state(a, '수원시연화장'), 'ask'); assert.equal(await state(a, '부산추모공원'), 'in'); assert.equal(await state(a, '국립하늘숲추모원'), 'full'); await a.fits('부산'); await a.shot('p-busan.png');
+  await a.js(`(() => { const f = document.querySelector('#fam'); f.value = '대전|'; f.dispatchEvent(new Event('change', { bubbles: true })); })()`); await sleep(500); assert.equal(await state(a, '대전추모공원'), 'out');
+  const stubs = p => p.js(`navigator.share = async d => { window.sent = d; }; document.addEventListener('click', e => { if (e.target.closest('a[href^="tel:"]')) e.preventDefault(); })`); await stubs(a);
+  await a.tap('.cells button', '부산추모공원'); assert.match(await text(a, '#sheet'), /관내 자격 있음[\s\S]*32\.6만 원[\s\S]*AI가 한 말/); await a.shot('p-sheet.png'); await a.tap('#sheet [data-who]', '큰딸'); await a.tap('#sheet [data-ans]', '자리 있음'); await a.tap('#sheet [data-site]'); await a.tap('#sheet [data-x]');
+  assert.match(await text(a, '#calls'), /부산추모공원\s*장지로 정한 곳\. 큰딸 님이 맡음, 자리 있음/); await a.js('document.querySelector("#duty").scrollIntoView()'); await a.shot('p-duty.png'); await a.tap('#share'); const gave = await a.js('window.sent'); assert.match(gave.text, /큰딸: 부산추모공원 \d/); assert(!decodeURIComponent(new URL(gave.url).search).includes('큰딸'), '이름은 # 뒤에만');
+  await b.open(gave.url); assert.match(await text(b, '#calls'), /부산추모공원[\s\S]*큰딸 님이 맡음/); assert.equal(await b.js('document.querySelector("#addr").value'), '부산|'); await b.js('localStorage.clear()');
+  // 저장한 주소를 다시 열면 달라진 것을 알린다. 저장할 때의 상태를 바꿔 놓고 본다
+  await a.tap('#keepaddr'); await a.js(`(() => { const s = JSON.parse(localStorage.saved); const k = Object.keys(s.v); s.v[k[0]] = 'in'; delete s.v[k[1]]; localStorage.saved = JSON.stringify(s); })()`); await a.open(SITE + '/'); assert.match(await text(a, '#since'), /부산, .*저장\. 그 뒤 상태가 바뀐 곳: .+ AI가 새로 꼽은 곳: /);
+  // 장지는 빈소 안내 글에 미리 들어간다
+  await a.open(SITE + '/binso.html'); await a.tap('.memo[open] [data-pick]'); await a.tap('[data-guide]'); await sleep(300); assert.match(await text(a, '#guide'), /빈소: [\s\S]*장지: 부산추모공원/); await a.fits('안내'); await a.shot('p-guide.png'); await a.js('localStorage.clear()');
+  // 전국 어느 주소에서도 빈 화면이 없다
+  const none = P.units.filter(u => !able(P, u).length), bare = P.units.filter(u => { const o = others(P.pub, u); return !o.mine.length && !o.rest.length; }); assert.deepEqual([none, bare], [[], []], '빈 화면'); for (const r of P.regions) assert(P.units.includes(r[1]), r.join());
+  assert(P.ai.every(p => P.units.every(u => !/undefined|NaN/.test(JSON.stringify(verdict(p, u))))), '판정');
+  for (const r of P.regions) { await c.js(`(() => { const e = document.querySelector('#addr'); e.value = '${r[1]}'; e.dispatchEvent(new Event('change', { bubbles: true })); })()`); await sleep(40); } await sleep(700); await c.fits('47개 지역'); await c.js('localStorage.clear()');
+  console.log(`모실 곳: 주소 ${P.units.length}곳과 조사 지역 ${P.regions.length}곳에서 빈 화면 0`); for (const x of new Set(size)) console.log('  ' + x);
   // 자료를 못 받거나 찾는 이름이 없으면 화면에서 알린다
-  await a.send('Network.enable'); await a.send('Network.setBlockedURLs', { urls: ['*halls.json*'] }); await a.open(SITE + '/'); assert.match(await text(a, '#fail'), /불러오지 못했습니다[\s\S]*다시 불러오기/); await a.fits('오류'); await a.shot('a0.png'); await a.send('Network.setBlockedURLs', { urls: [] });
-  await a.open(SITE + '/'); await a.shot('a1.png'); await a.fits('첫 화면'); assert.match(await text(a, '.home .by'), /^출처: GenRank\.com$/); assert.match(await text(a, '.home .fact'), /AI 답 \d+개 중 \d+개가 같은 사이트 하나를 근거로/); assert(await a.js(`document.querySelector('#q').getBoundingClientRect().bottom < innerHeight && document.querySelector('.quick').getBoundingClientRect().bottom < innerHeight`), '지역 칸과 바로 보기가 첫 화면 안'); await a.open(SITE + '/check.html'); await a.fits('점검'); await a.js('document.querySelector("#root").scrollIntoView()'); await a.shot('r2.png'); await a.open(SITE + '/q/jeju.html'); await a.fits('질문'); await a.shot('r3.png'); await a.open(SITE + '/');
+  await a.send('Network.enable'); await a.send('Network.setBlockedURLs', { urls: ['*halls.json*'] }); await a.open(SITE + '/binso.html'); assert.match(await text(a, '#fail'), /불러오지 못했습니다[\s\S]*다시 불러오기/); await a.fits('오류'); await a.shot('a0.png'); await a.send('Network.setBlockedURLs', { urls: [] });
+  await a.open(SITE + '/binso.html'); await a.shot('a1.png'); await a.fits('빈소 정하기'); assert.match(await text(a, '.home .by'), /^출처: GenRank\.com$/); assert.match(await text(a, '.home .fact'), /AI 답 \d+개 중 \d+개가 같은 사이트 하나를 근거로/); assert(await a.js(`document.querySelector('#q').getBoundingClientRect().bottom < innerHeight && document.querySelector('.quick').getBoundingClientRect().bottom < innerHeight`), '지역 칸과 바로 보기가 첫 화면 안'); await a.open(SITE + '/check.html'); await a.fits('점검'); await a.js('document.querySelector("#root").scrollIntoView()'); await a.shot('r2.png'); await a.open(SITE + '/q/jeju.html'); await a.fits('질문'); await a.shot('r3.png'); await a.open(SITE + '/binso.html');
   await a.js(`(() => { const q = document.querySelector('#q'); q.value = '없는이름'; q.dispatchEvent(new Event('input')); })()`); await sleep(500); assert.match(await text(a, '#hits'), /없습니다/); await a.fits('빈 결과'); await a.shot('a01.png'); await a.tap('#hits button', '모두 보기'); assert(await a.js(`document.querySelector('main>.all').open`));
   // 바로 보기: 한 번 누르면 그 자리에서 세 곳이 펼쳐진다
-  await a.open(SITE + '/'); await a.tap('.quick a', '부산'); assert.match(await text(a, '#where'), /^부산/); assert.equal(await a.js(`document.querySelectorAll('.top tbody tr').length`), 3); await a.fits('바로 보기'); await sleep(900); await a.shot('a02.png'); await a.js('localStorage.clear()'); await a.open(SITE + '/');
+  await a.open(SITE + '/binso.html'); await a.tap('.quick a', '부산'); assert.match(await text(a, '#where'), /^부산/); assert.equal(await a.js(`document.querySelectorAll('.top tbody tr').length`), 3); await a.fits('바로 보기'); await sleep(900); await a.shot('a02.png'); await a.js('localStorage.clear()'); await a.open(SITE + '/binso.html');
+  // 첫 화면의 지역: 처음이면 수원 예시, 고른 지역이 있으면 그곳, 위치를 허용했으면 가까운 곳
+  { const spot = async (re, h2) => { assert.match(await text(a, '#spot'), re); assert.match(await text(a, '#demo h2'), h2); assert.equal(await a.js('location.search'), ''); await a.fits('지역 ' + h2); },
+      at = (latitude, longitude) => a.send('Emulation.setGeolocationOverride', latitude ? { latitude, longitude, accuracy: 50 } : {}), may = setting => a.send('Browser.setPermission', { origin: SITE, permission: { name: 'geolocation' }, setting }), again = async () => { await a.open(SITE + '/binso.html'); await sleep(600); };
+    await may('prompt'); await again(); await spot(/^예시로 수원을/, /^수원이라면/); assert.equal(await a.js(`localStorage.getItem('home')`), null, '처음에는 묻지도 남기지도 않는다');
+    await a.js('document.querySelector("#demo").scrollIntoView()'); await a.shot('g1.png');
+    await a.tap('.quick a', '부산'); await again(); await spot(/^지난번에 고른/, /^부산이라면/); assert.match(await text(a, '#board'), /부산/);
+    await may('granted'); await at(36.35, 127.38); await again(); await spot(/^지난번에 고른/, /^부산이라면/); // 고른 지역이 위치보다 앞선다
+    await a.js('document.querySelector("#demo").scrollIntoView()'); await a.shot('g2.png');
+    await a.tap('#here'); await sleep(900); assert.match(await text(a, '#where'), /^접속한 위치에서 가장 가까운[\s\S]*대전/); await again(); await spot(/^접속한 위치에서/, /^대전이라면/);
+    await a.js('document.querySelector("#demo").scrollIntoView()'); await a.shot('g3.png');
+    await at(37.88, 127.73); await again(); await spot(/^접속한 위치에서/, /^춘천이라면/); // 옮겨 가면 따라 바뀐다
+    await may('prompt'); await again(); await spot(/^지난번 위치로/, /^춘천이라면/); // 다시 물어야 하는 브라우저에서는 묻지 않고 지난번 지역
+    await may('granted'); await at(37.48, 130.9); await again(); await spot(/^가까운 조사 지역이 없습니다[\s\S]*예시로 수원을/, /^수원이라면/); // 울릉도
+    await at(35.87, 128.6); await a.js('localStorage.clear()'); await again(); await spot(/^접속한 위치에서/, /^대구라면/);
+    await may('denied'); await again(); await spot(/^위치 권한이 꺼져 있어 예시로/, /^수원이라면/); await a.tap('#here'); assert.match(await text(a, '#spot'), /^위치 권한이 꺼져/);
+    await a.js(`localStorage.setItem('home', '{"s":"busan","by":"pick"}')`); await a.send('Network.setBlockedURLs', { urls: ['*halls.json*'] }); await again(); await spot(/^예시로 수원을/, /^수원이라면/); assert.equal(await a.js(`getComputedStyle(document.querySelector('#board')).visibility`), 'visible'); await a.send('Network.setBlockedURLs', { urls: [] });
+    await a.open(SITE + '/index.html?c=' + await a.js(`document.querySelector('#board').dataset.keys`)); assert.equal(await a.js(`document.querySelector('#demo')`), null, '받은 비교는 지역 규칙보다 앞선다');
+    await a.js('localStorage.clear()'); await a.open(SITE + '/binso.html'); }
   await a.js(`(() => { const q = document.querySelector('#q'); q.value = '수원'; q.dispatchEvent(new Event('input')); })()`); await sleep(500);
   await a.tap('#hits button', '수원'); assert.equal(await a.js(`document.querySelectorAll('.top tbody tr').length`), 3); assert.equal(await a.js(`document.querySelectorAll('.fold[open]').length`), 1); await a.fits('세 곳'); await a.js('scrollTo(0, document.querySelector(".top").offsetTop - 12)'); await a.shot('a2.png');
   // 한 묶음을 열면 다른 묶음은 닫히고, 방금 연 제목이 화면 안에 있어야 한다
@@ -58,10 +99,10 @@ try {
   await b.open(SITE + '/gg-suwon.html'); const names = () => b.js(`[...document.querySelectorAll('.top tbody td:first-child a')].map(a => a.innerText).join()`), full = () => b.tap('.memo[open] [data-full]');
   await full(); assert.equal(await names(), '경기도의료원 수원병원,수원시연화장'); assert.match(await text(b, '.gone'), /남은 후보 수원시연화장에 전화/); await full(); assert.equal(await names(), '경기도의료원 수원병원'); await full(); assert.equal(await names(), '동수원장례식장'); assert.match(await text(b, '.gone'), /다음으로 덜 드는 동수원장례식장/); await b.tap('[data-back]'); assert.equal((await names()).split(',').length, 2);
   // 저장해 두고 다시 열면 이번 주 변화가 한 줄로 나온다
-  await a.tap('#keep'); await a.open(SITE + '/'); assert.match(await text(a, '#kept-list .news'), /^이번 주\(\d+\.\d+ 측정\) .+(새로|빠|그대로|없음)/); assert.match(await text(a, '#last .news'), /^이번 주/); await a.fits('저장한 곳'); await a.js('scrollTo(0, document.querySelector(".kept").offsetTop - 12)'); await a.shot('a7.png');
+  await a.tap('#keep'); await a.open(SITE + '/binso.html'); assert.match(await text(a, '#kept-list .news'), /^이번 주\(\d+\.\d+ 측정\) .+(새로|빠|그대로|없음)/); assert.match(await text(a, '#last .news'), /^이번 주/); await a.fits('저장한 곳'); await a.js('scrollTo(0, document.querySelector(".kept").offsetTop - 12)'); await a.shot('a7.png');
   // 나눠 걸기: 첫째가 세 곳을 셋에게 나눠 보내면, 받은 사람은 맨 위에서 자기가 걸 곳부터 본다
   const stub = p => p.js(`navigator.share = async d => { window.sent = d; }; document.addEventListener('click', e => { if (e.target.closest('a[href^="tel:"]')) e.preventDefault(); })`);
-  await a.open(SITE + '/'); await stub(a); await a.js(`(() => { const q = document.querySelector('#q'); q.value = '수원'; q.dispatchEvent(new Event('input')); })()`); await sleep(500); await a.tap('#hits button', '수원'); await a.tap('#deal'); await a.fits('나눠 걸기'); await a.shot('s1.png'); for (const n of ['큰딸', '큰아들', '막내']) await a.tap('#talk .big', n);
+  await a.open(SITE + '/binso.html'); await stub(a); await a.js(`(() => { const q = document.querySelector('#q'); q.value = '수원'; q.dispatchEvent(new Event('input')); })()`); await sleep(500); await a.tap('#hits button', '수원'); await a.tap('#deal'); await a.fits('나눠 걸기'); await a.shot('s1.png'); for (const n of ['큰딸', '큰아들', '막내']) await a.tap('#talk .big', n);
   assert.match(await text(a, '#talk .crew'), /큰딸\s*아주대학교병원[\s\S]*큰아들\s*경기도의료원 수원병원[\s\S]*막내\s*수원시연화장/); await a.fits('나눈 것'); await a.shot('s2.png'); await a.tap('#talk [data-go=send]');
   const out = await a.js('window.sent'); assert.match(out.text, /큰아들: 경기도의료원 수원병원 031-888-0114/); assert(!new URL(out.url).search.includes('%'), '이름은 # 뒤에만'); await a.tap('#talk header button'); assert.match(await text(a, '#memo-' + await a.js('document.querySelector(".memo").id.slice(5)')), /큰딸 님이 걸 곳/);
   const top = (p, sel) => p.js(`document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect().bottom <= innerHeight && scrollY === 0`), next = {};

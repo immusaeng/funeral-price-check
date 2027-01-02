@@ -3,7 +3,7 @@
 //   느린 응답: 2초가 넘으면 "불러오는 중", 15초가 넘으면 멈추고 "응답이 늦습니다"와 다시 불러오기
 //   오류: 전국 자료를 못 받으면 "불러오지 못했습니다"와 다시 불러오기, GenRank.com API 갱신에 실패한 날은 실패한 단계와 날짜
 //   빈 결과: 찾는 이름이 없으면 "맞는 지역이나 장례식장이 없습니다"와 전체 지역 열기, 내 위치 근처에 조사한 지역이 없으면 그 거리
-import { compare, dot, preview, counted, guide, talk, deal, plan, fwd, line, esc, josa, much, thrift, OPT, CARS, EAT } from './compare.mjs';
+import { compare, dot, wk, Q, preview, counted, guide, talk, deal, plan, fwd, line, esc, josa, much, thrift, OPT, CARS, EAT } from './compare.mjs';
 const $ = id => document.getElementById(id), root = document.body.dataset.root;
 fetch(root + 'status.json', { cache: 'no-store' }).then(r => r.json()).then(s => {
   if (s.ok) return;
@@ -22,7 +22,8 @@ document.addEventListener('click', e => { const d = e.target.closest('.fold>summ
 
 if ($('board')) {
   if (new URLSearchParams(location.search).get('s') === '1') { document.body.classList.add('got', 'wait'); document.querySelector('.home')?.classList.remove('home'); } // 받은 화면에는 첫 화면 제목과 검색칸을 보이지 않는다
-  const board = $('board'), url = new URL(location.href), o = { ...OPT, pick: {}, memo: {}, who: {}, full: [], g: {}, shared: url.searchParams.get('s') === '1' };
+  const board = $('board'), url = new URL(location.href), o = { ...OPT, pick: {}, memo: {}, who: {}, full: [], g: { rest: (() => { try { return JSON.parse(localStorage.getItem('site'))?.n; } catch {} })() || '' }, // 첫 화면에서 정한 장지를 안내 글에 미리 넣는다
+    shared: url.searchParams.get('s') === '1' };
   if (['2', '3'].includes(url.searchParams.get('d'))) o.days = +url.searchParams.get('d');
   if (['30', '50', '80'].includes(url.searchParams.get('r'))) o.room = +url.searchParams.get('r');
   if (CARS.includes(+url.searchParams.get('n'))) o.cars = +url.searchParams.get('n');
@@ -98,7 +99,7 @@ if ($('board')) {
   };
   // 미리 알아 두기: 이 브라우저에만 남는다. 열 때마다 새 자료로 다시 계산된다
   const kept = () => { try { return JSON.parse(localStorage.getItem('kept')) || []; } catch { return []; } };
-  const drawKept = () => { const l = kept(); if ($('kept-list')) $('kept-list').innerHTML = l.map((x, i) => `<li><a href="index.html${esc(x.q)}">${esc(x.t)}</a><span class="sub">${esc(x.n)}. ${esc(x.d)} 저장${news(x.q) ? `<b class="news">${esc(news(x.q))}</b>` : ''}</span><button type="button" data-unkeep="${i}" aria-label="${esc(x.t)}, 저장한 것 지우기">지우기</button></li>`).join(''); };
+  const drawKept = () => { const l = kept(); if ($('kept-list')) $('kept-list').innerHTML = l.map((x, i) => `<li><a href="binso.html${esc(x.q)}">${esc(x.t)}</a><span class="sub">${esc(x.n)}. ${esc(x.d)} 저장${news(x.q) ? `<b class="news">${esc(news(x.q))}</b>` : ''}</span><button type="button" data-unkeep="${i}" aria-label="${esc(x.t)}, 저장한 것 지우기">지우기</button></li>`).join(''); };
   drawKept();
   $('kept-list')?.addEventListener('click', e => { const b = e.target.closest('[data-unkeep]'); if (!b) return; localStorage.setItem('kept', JSON.stringify(kept().filter((_, i) => i !== +b.dataset.unkeep))); drawKept(); });
   const keep = b => {
@@ -109,7 +110,7 @@ if ($('board')) {
   // 지난번에 보던 비교. 가족과 다시 볼 때 이어서 연다
   const link = () => { const u = new URL(location.href); u.searchParams.set('s', '1'); return u.href.replaceAll('%2C', ','); };
   let last; try { last = localStorage.getItem('last'); } catch {}
-  if ($('last') && last && !url.search) { $('last').firstElementChild.href = 'index.html' + last; $('last').hidden = false; }
+  if ($('last') && last && !url.search) { $('last').firstElementChild.href = 'binso.html' + last; $('last').hidden = false; }
   const slow = setTimeout(() => { $('fail').textContent = '전국 자료를 불러오는 중입니다. 지금 보이는 비교는 그대로 쓸 수 있습니다.'; $('fail').hidden = false; }, 2000);
   const ready = fetch(root + 'halls.json', { signal: AbortSignal.timeout?.(15000) }).then(r => { if (!r.ok) throw Error(r.status); return r.json(); }).then(d => {
     clearTimeout(slow); if ($('fail').textContent.startsWith('전국')) $('fail').hidden = true;
@@ -119,6 +120,7 @@ if ($('board')) {
     const c = q.c; document.body.classList.remove('wait');
     if (c.length) { keys = c; auto = []; o.pick = Object.fromEntries(q.pick); Object.assign(o, { final: q.final, memo: q.memo, who: q.who, id: q.id, me: q.me, joined: q.joined, full: q.full.map(k => hall.get(k)) }); if ($('where')) $('where').textContent = `저장된 비교를 열었습니다. ${o.shared ? '' : news(url.search)}`; }
     if (url.search) paint();
+    if (new URLSearchParams(url.hash.slice(1)).get('to') && o.final) toGuide();
   });
   ready.catch(e => { clearTimeout(slow); document.body.classList.remove('wait'); $('fail').innerHTML = (e.name === 'TimeoutError' ? '응답이 늦어 전국 자료를 받지 못했습니다. ' : '전국 자료를 불러오지 못했습니다. ') + '지금 보이는 비교는 볼 수 있지만 다른 곳으로 바꿀 수 없습니다. <button type="button" onclick="location.reload()">다시 불러오기</button>'; $('fail').hidden = false; $('hits')?.replaceChildren(); });
 
@@ -143,12 +145,14 @@ if ($('board')) {
     if (g === 'send' && sharing) return send(b, plan(keys.map(k => hall.get(k)), o), link());
     if (g === 'send') return send(b, line(hall.get(on), o), link());
     go(+g); });
+  const toGuide = () => { const f = $('f-after'); f.open = true; setTimeout(() => $('guide').previousElementSibling.parentElement.querySelector('h3:last-of-type').scrollIntoView({ block: 'start' }), 60); };
   const fixed = () => { const h = hall.get(o.final); return h && [`장례식장을 정했어요: ${h.n}`, h.a.replace(/ *\(.*?\)/g, ''), h.t].filter(Boolean).join('\n'); };
   board.addEventListener('click', async e => {
     const s = e.target.closest('button[data-set]'), d = e.target.closest('[data-drop]'), k = e.target.closest('[data-pick]'), full = e.target.closest('[data-full]'), b = e.target.closest('[data-back]');
     if (e.target.id === 'send') return send(e.target, fixed() || '장례식장을 비교해 봤어요. 함께 보고 정해요. ' + keys.map(k => hall.get(k)?.n).filter(Boolean).join(', '), link());
     if (e.target.id === 'invite') { const f = hall.get(o.final); return send(e.target, guide(f, o.g), new URL(root + 'h/' + f.k + '.html', location.href).href); }
     const c = e.target.closest('[data-call]'); if (c) { await ready; return openTalk(c.dataset.call, c.matches('a') || c.dataset.at ? 1 : 0); } // 전화 링크는 그대로 걸린다
+    if ('guide' in e.target.dataset) return toGuide();
     if (e.target.id === 'deal') { await ready; return openDeal(); }
     const me = e.target.closest('[data-me]'); if (me) { o.me = me.dataset.me; paint(); return scrollTo(0, 0); }
     const tell = e.target.closest('[data-tell]'); if (tell) return send(tell, fixed() || keys.filter(k => o.who[k] === o.me && o.memo[k]).map(k => line(hall.get(k), o)).concat(o.full.map(h => `${h.z}: 빈 방 없음`)).join('\n'), link());
@@ -184,7 +188,7 @@ if ($('board')) {
     let mine = 0;
     // 고른 세 곳이 차례로 떠오르게 하고 그 자리로 내려간다
     const show = () => { board.className = 'fresh'; $('q').blur(); $('where').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
-    const region = r => { keys = [...r.top]; auto = [...keys]; mine = 1; o.pick = {}; o.who = {}; o.id = ''; o.full = []; o.note = ''; paint(); const [a, ...b] = r.why.split('. '); $('where').innerHTML = `<b>${esc(r.name)}: ${much(a.replace(/\.$/, ''))}</b> ${esc(b.join('. '))} <a href="${r.slug}.html">${esc(r.name)} 전체 보기</a>`; $('hits').replaceChildren(); $('q').value = ''; show(); };
+    const region = (r, by = 'pick') => { settle(r, by); keys = [...r.top]; auto = [...keys]; mine = 1; o.pick = {}; o.who = {}; o.id = ''; o.full = []; o.note = ''; paint(); const [a, ...b] = r.why.split('. '); $('where').innerHTML = `<b>${esc(r.name)}: ${much(a.replace(/\.$/, ''))}</b> ${esc(b.join('. '))} <a href="${r.slug}.html">${esc(r.name)} 전체 보기</a>`; $('hits').replaceChildren(); $('q').value = ''; show(); };
     $('q').addEventListener('input', async () => {
       if (!data && $('q').value) $('hits').innerHTML = '<p>장례식장 목록을 불러오는 중입니다.</p>';
       await ready; const v = norm($('q').value); if (!v) return $('hits').replaceChildren();
@@ -197,19 +201,56 @@ if ($('board')) {
       const h = hall.get(b.dataset.h);
       // 처음 고른 곳은 같은 시도에서 AI가 많이 말한 두 곳과 바로 나란히 놓는다
       if (!mine++) { keys = [h.k]; auto = data.halls.filter(x => x !== h && x.g.split(' ')[0] === h.g.split(' ')[0] && x.r.length && x.p).sort((a, b) => (b.g === h.g) - (a.g === h.g) || (b.c?.[0] || 0) - (a.c?.[0] || 0)).slice(0, 2).map(x => x.k); keys.push(...auto); } else add(h.k);
+      settle(data.regions.filter(r => r.all.includes(h.k)).sort((a, b) => a.all.length - b.all.length)[0], 'pick');
       paint(); $('hits').replaceChildren(); $('q').value = '';
       $('where').textContent = auto.some(a => keys.includes(a)) ? '고른 곳을 같은 구나 시도에서 요금과 주차가 공개된 두 곳과 나란히 놓았습니다. 더 찾으면 그곳으로 바뀝니다.' : '고른 세 곳입니다.'; });
     // 바로 보기: 자료가 있으면 이 화면에서 바로 펼치고, 아직이면 그 지역 화면으로 간다
     document.querySelector('.quick').addEventListener('click', e => { const a = e.target.closest('[data-quick]'); if (!a || !data) return; e.preventDefault(); region(data.regions.find(r => r.slug === a.dataset.quick)); });
-    // 장례식장 좌표는 없다. 조사한 지역의 시·구청 부근 좌표로 가장 가까운 지역을 고른다
-    $('near').addEventListener('click', () => {
-      const fail = e => { $('where').textContent = e?.code === 1 ? '위치 권한이 꺼져 있습니다. 브라우저 설정에서 허용하거나 지역 이름을 넣어 주세요.' : '위치를 읽지 못했습니다. 지역 이름을 넣어 주세요.'; };
-      if (!navigator.geolocation) return fail();
-      $('where').textContent = '위치를 찾는 중입니다.';
-      navigator.geolocation.getCurrentPosition(async p => { await ready;
+    document.querySelector('main>.all').addEventListener('click', e => { const s = e.target.closest('nav a')?.getAttribute('href').replace('.html', ''), r = data?.regions.find(r => r.slug === s); if (r) settle(r, 'pick'); });
+
+    // 첫 화면의 지역: 직접 고른 지역 → 허용한 위치에서 가까운 지역 → 예시(수원)
+    // 위치 허용은 단추를 눌렀을 때만 묻는다. 이 브라우저에는 지역 이름만 남기고 좌표는 남기지 않는다
+    function settle(r, by) { if (r) try { localStorage.setItem('home', JSON.stringify({ s: r.slug, by })); } catch {} }
+    const forget = () => { try { localStorage.removeItem('home'); } catch {} };
+    // 장례식장 좌표는 없다. 조사한 지역의 시·구청 부근 좌표로 가장 가까운 지역을 고른다. → { r, d } 또는 { say }
+    const locate = async timeout => {
+      try {
+        const p = await new Promise((ok, no) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(ok, no, { timeout, maximumAge: 6e5 }) : no()); await ready;
         const km = r => Math.hypot((r.lat - p.coords.latitude) * 111, (r.lon - p.coords.longitude) * 89), r = [...data.regions].sort((a, b) => km(a) - km(b))[0], d = Math.round(km(r));
-        if (d > 40) { $('where').textContent = `가까운 조사 지역이 없습니다. 가장 가까운 곳은 ${r.name}(약 ${d}km)입니다. 시·군·구나 장례식장 이름을 넣어 주세요.`; return; }
-        region(r); $('where').prepend(`내 위치에서 가장 가까운 조사 지역입니다(시·구청까지 약 ${d}km). `); }, fail, { timeout: 8000 });
-    });
+        return d > 40 ? { far: 1, say: `가까운 조사 지역이 없습니다. 가장 가까운 곳은 ${r.name}(약 ${d}km)입니다.` } : { r, d };
+      } catch (e) { return { off: e?.code === 1, say: e?.code === 1 ? '위치 권한이 꺼져 있습니다. 브라우저 설정에서 허용하거나 지역 이름을 넣어 주세요.' : '위치를 읽지 못했습니다. 지역 이름을 넣어 주세요.' }; }
+    };
+    const demo = $('demo'), NEAR = d => `접속한 위치에서 가장 가까운 조사 지역입니다.${d > 5 ? ` 시·구청까지 약 ${d}km입니다.` : ''}`;
+    // 고르기 전의 화면이라 주소와 "지난번에 보던 비교"는 바꾸지 않는다. 그사이 사람이 고르거나 눌렀으면 그대로 둔다
+    const front = (r, say, here) => { if (!demo.isConnected) return;
+      if (keys.join() !== r.top.join()) { keys = [...r.top]; auto = [...keys]; board.innerHTML = compare(keys.map(k => hall.get(k)), o); }
+      demo.querySelector('h2').textContent = `${josa(r.ask, '이라면/라면')} 이 세 곳`; $('spot').textContent = say; $('here').hidden = !!here;
+      demo.querySelector('.sub').innerHTML = `<a href="${r.slug}.html">${esc(r.ask)} 전체 보기</a> <a href="${Q(r.slug)}">AI 답 원문</a>${wk(r.w)}`; };
+    const opening = async () => {
+      if (url.search) return;
+      let was; try { was = JSON.parse(localStorage.getItem('home')); } catch {}
+      let may; try { may = (await navigator.permissions.query({ name: 'geolocation' })).state; } catch {}
+      if (!was && may !== 'granted') return; // 처음 온 사람: 수원 예시 그대로
+      const sample = say => { const r = data.regions.find(r => r.slug === demo.dataset.r); front(r, `${say}예시로 ${josa(r.ask, '을/를')} 보여 드립니다.`); };
+      demo.classList.add('seek');
+      try { await ready;
+        const old = data.regions.find(r => r.slug === was?.s);
+        if (old && was.by === 'pick') return front(old, '지난번에 고른 지역입니다.');
+        if (may === 'denied') { forget(); return sample('위치 권한이 꺼져 있어 '); }
+        if (old) { front(old, '지난번 위치로 찾은 지역입니다.'); demo.classList.remove('seek'); }
+        if (may !== 'granted') return;
+        const l = await locate(4000);
+        if (!demo.isConnected) return;
+        if (l.r) { settle(l.r, 'here'); front(l.r, NEAR(l.d), true); } else if (l.far) { forget(); sample(l.say + ' '); } else if (!old) sample('위치를 읽지 못해 ');
+      } catch {} finally { demo.classList.remove('seek'); }
+    };
+    opening();
+    const ask = async e => {
+      const out = e.target.id === 'here' ? $('spot') : $('where'); out.textContent = '위치를 찾는 중입니다.';
+      const l = await locate(8000);
+      if (!l.r) { out.textContent = l.say + (l.far ? ' 시·군·구나 장례식장 이름을 넣어 주세요.' : ''); return; }
+      region(l.r, 'here'); $('where').prepend(NEAR(l.d) + ' '); };
+    $('near').addEventListener('click', ask); $('here').addEventListener('click', ask);
+    $('other').addEventListener('click', () => $('q').focus());
   }
 }

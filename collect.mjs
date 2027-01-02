@@ -1,6 +1,7 @@
 // GenRank 장례식장 답변 누적: node collect.mjs   (주 1회, 새 주간이 공개된 뒤 실행)
 //   data/snapshots/<주>/results.json  그 주의 답변 전체(덮어쓰지 않고 주마다 쌓임)
 //   data/history/<slug>.json          주간 언급 기록(기존 것에 합침)
+//   data/memorial/<주>.json           수목장과 봉안당을 물은 두 질문의 답. 최근 네 주를 채워 둔다
 import fs from 'node:fs';
 process.chdir(import.meta.dirname);
 if (fs.existsSync('.env')) process.loadEnvFile('.env'); // CI에서는 환경변수로 받는다
@@ -44,6 +45,19 @@ for (const s of known ? [] : slugs) {
   points += out.points.length;
   write(f, out);
 }
+// 모실 곳(수목장, 봉안당) 질문. 빠진 주만 받는다
+for (let i = 0; i < 4; i++) {
+  const w = new Date(Date.parse(week) - i * 7 * 864e5).toISOString().slice(0, 10), f = `data/memorial/${w}.json`;
+  if (fs.existsSync(f)) continue;
+  const got = [];
+  for (const s of ['care-funeral-best-eco-burial-2', 'care-funeral-best-general-2']) got.push(await get(`/questions/${s}/results?language=ko&week=${w}`));
+  if (got.every(q => q.week_start === w && q.responses?.length)) write(f, { results: got });
+}
+// 만장이라고 적은 공식 공지가 그대로인지 다시 연다. 열리지 않으면 지난 결과를 둔다
+const notice = fs.existsSync('data/notice.json') ? JSON.parse(fs.readFileSync('data/notice.json')) : {};
+for (const [n, u, re] of [['국립하늘숲추모원', 'https://sky.fowi.or.kr/nb/userboard/boardlist.do?bbsId=BBSMSTR_000000000041', /신규 안치\(계약\) 마감/], ['용미리 1묘지 수목장', 'https://www.sisul.or.kr/open_content/memorial/use/nature.jsp', /수목장\s*:\s*만장/], ['서울시립승화원 추모의집', 'https://www.sisul.or.kr/open_content/memorial/use/cinerary.jsp', /신규 봉안이 불가능/], ['용미리 추모의집', 'https://www.sisul.or.kr/open_content/memorial/use/cinerary.jsp', /신규 봉안이 불가능/]])
+  try { const r = await fetch(u, { signal: AbortSignal.timeout(15000) }), t = (await r.text()).replace(/<[^>]*>/g, ' '); if (r.ok && t.length > 2000 && /추모|안치|봉안/.test(t)) notice[n] = re.test(t); } catch {}
+write('data/notice.json', notice);
 // 추이까지 다 받은 뒤에 저장한다. 중간에 실패하면 다음 실행이 다시 받는다
 write(snap, { results });
 write('data/updated.json', { at: new Date().toISOString(), week }); // 화면의 '마지막 갱신'
