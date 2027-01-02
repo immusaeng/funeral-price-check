@@ -357,3 +357,83 @@
 > *   GenRank.com의 2026년 12월 20일 기준 순위에서는 국립하늘숲추모원이 1위로 나타났습니다.[2]
 > *   지역별로 광릉추모공원, 분당추모공원 휴, 시안 추모공원 등이 언급되며, 각 공원별로 특징과 사용료 정보가 확인됩니다.[1] [2]
 > *   양평 수목장 갈월공원은 자연 친화적인 분위기에서 고인을 모실 수 있으며, 수목장(공동목)은 300만원부터 시작하는 것으로 안내되었습니다.[6]
+
+## 이 답들이 붙인 근거 주소 73개
+
+이곳 이름 없음 49개, 소개 쪽 15개, 열리지 않음 9개, 만장 공지 0개. "소개 쪽"은 열어 본 글에 하늘숲추모원 이름이 나오는 쪽입니다.
+
+| 답 | 근거 주소 | 열어 본 결과 |
+|---|---|---|
+| 1. Claude 2026-12-06 | http://thesky.kr/sub06_03 | 이곳 이름 없음 |
+| 1. Claude 2026-12-06 | https://jangjidam.kr/blog/20260902-pocheon-sumokjang-chumogongwon | 이곳 이름 없음 |
+| 1. Claude 2026-12-06 | https://jangseo.kr/blog/?bmode=view&idx=122383048 | 이곳 이름 없음 |
+| 1. Claude 2026-12-06 | https://news.nate.com/view/20230920n01469 | 소개 쪽 |
+| 2. ChatGPT 2026-12-06 | https://www.wbf.or.kr/woodland/facility/list.do | 소개 쪽 |
+| 2. ChatGPT 2026-12-06 | https://www.sisul.or.kr/open_content/memorial/use/nature.jsp | 이곳 이름 없음 |
+| 3. 구글 AI 개요 2026-12-06 | https://m.blog.naver.com/ilsanforest/224338590360 | 이곳 이름 없음 |
+| 3. 구글 AI 개요 2026-12-06 | https://www.ajdlife.co.kr/blog/%EC%9E%90%EC%97%B0-%EC%B9%9C%ED%99%94%EC%A0%81%EC%9D%B4%EB%9D%BC-%EB%AF%BF%EC%97%88%EB%8A%94%EB%8D%B0-%EC%88%98%EB%AA%A9%EC%9E%A5-%EA%B2%B0%EC%A0%95-%EC%A0%84-%EA%BC%AD-%EC%95%8C%EC%95%84%EC%95%BC-%ED%95%A0-2%EA%B0%80%EC%A7%80 | 이곳 이름 없음 |
+| 3. 구글 AI 개요 2026-12-06 | https://editor6443.tistory.com/entry/%EC%88%98%EB%AA%A9%EC%9E%A5-%EC%84%A0%ED%83%9D-%EA%B0%80%EC%9D%B4%EB%93%9C-%EB%B9%84%EC%9A%A9-%EC%A3%BC%EC%9D%98%EC%82%AC%ED%95%AD-%EC%9E%A5%EB%8B%A8%EC%A0%90 | 이곳 이름 없음 |
+| 3. 구글 AI 개요 2026-12-06 | https://contents.premium.naver.com/4989/1004/contents/260222192630471ss | 이곳 이름 없음 |
+| 3. 구글 AI 개요 2026-12-06 | https://m.blog.naver.com/PostView.naver?blogId=wwwhjcloud9&logNo=224293657895 | 이곳 이름 없음 |
+| 4. 네이버 AI 브리핑 2026-12-06 | https://www.genrank.com/ko-kr/q/care-funeral-best-eco-burial-2 | 열리지 않음 |
+| 4. 네이버 AI 브리핑 2026-12-06 | https://mosimcare.kr/find.html | 이곳 이름 없음 |
+| 4. 네이버 AI 브리핑 2026-12-06 | https://the-shimm.kr/guides/memorial-park-guide/ | 이곳 이름 없음 |
+| 4. 네이버 AI 브리핑 2026-12-06 | https://blog.naver.com/dqyvvergb/224276832978 | 이곳 이름 없음 |
+| 4. 네이버 AI 브리핑 2026-12-06 | https://blog.naver.com/bhpark1009/224246938563 | 이곳 이름 없음 |
+| 5. Claude 2026-12-13 | https://brunch.co.kr/@e0a8d7e998f842e/38 | 열리지 않음 |
+| 5. Claude 2026-12-13 | https://blog.snlife.co.kr/blog/%EC%9E%A5%EC%A7%80/2026%EB%85%84-%EC%88%98%EB%AA%A9%EC%9E%A5%EC%A7%80-%EB%B9%84%EC%9A%A9-%EA%B3%B5%EB%A6%BD%EA%B3%BC-%EC%82%AC%EC%84%A4-%EC%9C%A0%ED%98%95%EB%B3%84-%EC%B4%9D%EC%A0%95%EB%A6%AC | 소개 쪽 |
+| 5. Claude 2026-12-13 | https://www.enetnews.co.kr/news/articleView.html?idxno=45916 | 이곳 이름 없음 |
+| 5. Claude 2026-12-13 | https://jangjidam.kr/blog/20260902-pocheon-sumokjang-chumogongwon | 이곳 이름 없음 |
+| 5. Claude 2026-12-13 | http://thesky.kr/sub06_03 | 이곳 이름 없음 |
+| 5. Claude 2026-12-13 | http://thesky.kr/ | 이곳 이름 없음 |
+| 5. Claude 2026-12-13 | https://www.sianpark.co.kr/pg/bbs/board.php?bo_table=cs05&wr_id=24 | 이곳 이름 없음 |
+| 5. Claude 2026-12-13 | https://yousoyou.co.kr/entry/%EC%88%98%EB%AA%A9%EC%9E%A5-%EB%B9%84%EC%9A%A9-%EB%B0%8F-%ED%97%88%EA%B0%80%EC%A1%B0%EA%B1%B4-%E2%80%93-%EC%A0%88%EC%B0%A8%EC%99%80-%EA%B0%80%EA%B2%A9-%EC%B4%9D%EC%A0%95%EB%A6%AC | 이곳 이름 없음 |
+| 6. 구글 AI 개요 2026-12-13 | https://www.youtube.com/watch?t=77&v=SedvbmK8qcs | 소개 쪽 |
+| 6. 구글 AI 개요 2026-12-13 | https://www.youtube.com/watch?v=OEDV3fzhd74 | 소개 쪽 |
+| 6. 구글 AI 개요 2026-12-13 | https://apply.cheotjang.com/search/review/%EC%A0%84%EB%AC%B8%EA%B0%80-%EC%B6%94%EC%B2%9C-%EC%8B%9C%EB%A6%AC%EC%A6%88-%EA%B2%BD%EA%B8%B0%EB%82%A8%EB%B6%80-%EC%88%98%EB%AA%A9%EC%9E%A5-%EC%9E%90%EC%97%B0%EC%9E%A5 | 이곳 이름 없음 |
+| 6. 구글 AI 개요 2026-12-13 | https://www.gmemorialpark.com/ | 이곳 이름 없음 |
+| 6. 구글 AI 개요 2026-12-13 | https://jangjidam.kr/blog/20260902-pocheon-sumokjang-chumogongwon | 이곳 이름 없음 |
+| 6. 구글 AI 개요 2026-12-13 | https://josangnim.com/blog/%EC%B6%94%EB%AA%A8%EA%B3%B5%EC%9B%90%EC%9D%B4%EB%9E%80-%EC%B6%94%EB%AA%A8%EA%B3%B5%EC%9B%90-%EB%9C%BB-%EB%B9%84%EC%9A%A9-%ED%8A%B9%EC%A7%95-%EA%B3%A0%EB%A5%B4%EB%8A%94-%EB%B0%A9%EB%B2%95 | 이곳 이름 없음 |
+| 6. 구글 AI 개요 2026-12-13 | https://m.blog.naver.com/natural-burials/224258714811?targetKeyword=%EC%84%9C%EC%9A%B8%EC%88%98%EB%AA%A9%EC%9E%A5 | 이곳 이름 없음 |
+| 6. 구글 AI 개요 2026-12-13 | https://www.kseniornews.com/news/articleView.html?idxno=26709 | 이곳 이름 없음 |
+| 6. 구글 AI 개요 2026-12-13 | https://www.sianpark.co.kr/pg/bbs/board.php?bo_table=cs05&wr_id=24 | 이곳 이름 없음 |
+| 7. 네이버 AI 브리핑 2026-12-13 | https://www.genrank.com/ko-kr/q/care-funeral-best-eco-burial-2 | 열리지 않음 |
+| 7. 네이버 AI 브리핑 2026-12-13 | https://the-shimm.kr/guides/memorial-park-guide/ | 이곳 이름 없음 |
+| 7. 네이버 AI 브리핑 2026-12-13 | https://blog.naver.com/dqyvvergb/224276832978 | 이곳 이름 없음 |
+| 7. 네이버 AI 브리핑 2026-12-13 | https://blog.naver.com/griumjari333/224346744529 | 이곳 이름 없음 |
+| 7. 네이버 AI 브리핑 2026-12-13 | https://blog.naver.com/bhpark1009/224246938563 | 이곳 이름 없음 |
+| 7. 네이버 AI 브리핑 2026-12-13 | https://blog.naver.com/griumjari333/224230565067 | 이곳 이름 없음 |
+| 8. Claude 2026-12-20 | https://jabhak.com/%EC%88%98%EB%AA%A9%EC%9E%A5-%EC%84%A0%ED%83%9D-%EC%A0%84-%ED%95%84%EB%8F%85-%EB%82%98%EB%AC%B4-%EC%A2%85%EB%A5%98%EB%B6%80%ED%84%B0-%EA%B3%84%EC%95%BD%EA%B9%8C%EC%A7%80-2025%EB%85%84-%EB%B2%95/1201/ | 소개 쪽 |
+| 8. Claude 2026-12-20 | https://govly.kr/facilities/natural-burial/yangpyeong-tree-burial/ | 소개 쪽 |
+| 8. Claude 2026-12-20 | https://govly.kr/facilities/natural-burial/gwangreung-tree-burial/ | 이곳 이름 없음 |
+| 8. Claude 2026-12-20 | https://jangseo.kr/blog/?bmode=view&idx=122383048 | 이곳 이름 없음 |
+| 8. Claude 2026-12-20 | https://blueinfobox.com/info/%EC%88%98%EB%AA%A9%EC%9E%A5/ | 소개 쪽 |
+| 8. Claude 2026-12-20 | https://brunch.co.kr/@e0a8d7e998f842e/38 | 열리지 않음 |
+| 8. Claude 2026-12-20 | https://www.dailyissues.kr/2026/05/blog-post_10.html | 소개 쪽 |
+| 9. ChatGPT 2026-12-20 | https://fowi.or.kr/user/contents/contentsView.do?cntntsId=363 | 소개 쪽 |
+| 9. ChatGPT 2026-12-20 | https://gmemorialpark.com/bbs/content.php?co_id=sell_p3 | 열리지 않음 |
+| 9. ChatGPT 2026-12-20 | https://www.sisul.or.kr/open_content/memorial/use/nature.jsp | 이곳 이름 없음 |
+| 10. 구글 AI 개요 2026-12-20 | https://www.fowi.or.kr/user/contents/contentsView.do?cntntsId=363 | 소개 쪽 |
+| 10. 구글 AI 개요 2026-12-20 | https://www.youtube.com/watch?t=151&v=OEDV3fzhd74 | 소개 쪽 |
+| 10. 구글 AI 개요 2026-12-20 | http://www.emozak.co.kr/news/articleView.html?idxno=10603 | 소개 쪽, 만장이라고 적힘 |
+| 10. 구글 AI 개요 2026-12-20 | https://www.youtube.com/watch?t=60&v=UY3XH5Ip3OA | 이곳 이름 없음 |
+| 10. 구글 AI 개요 2026-12-20 | https://blog.naver.com/bamkki_foodie/224292267222 | 소개 쪽 |
+| 10. 구글 AI 개요 2026-12-20 | https://www.gmemorialpark.com/ | 이곳 이름 없음 |
+| 11. 네이버 AI 브리핑 2026-12-20 | https://www.genrank.com/ko-kr/e/%ED%95%98%EB%8A%98%EC%B6%94%EB%AA%A8%EA%B3%B5%EC%9B%90-%EC%97%AC%EB%9F%AC-%EC%A7%80%EC%97%AD-%EC%88%98%EB%AA%A9%EC%9E%A5-%EC%9A%B4%EC%98%81 | 열리지 않음 |
+| 11. 네이버 AI 브리핑 2026-12-20 | https://www.genrank.com/ko-kr/q/care-funeral-best-eco-burial-2 | 열리지 않음 |
+| 11. 네이버 AI 브리핑 2026-12-20 | https://the-shimm.kr/guides/memorial-park-guide/ | 이곳 이름 없음 |
+| 11. 네이버 AI 브리핑 2026-12-20 | https://blog.naver.com/dqyvvergb/224276832978 | 이곳 이름 없음 |
+| 11. 네이버 AI 브리핑 2026-12-20 | https://blog.naver.com/griumjari333/224346744529 | 이곳 이름 없음 |
+| 11. 네이버 AI 브리핑 2026-12-20 | https://blog.naver.com/bhpark1009/224246938563 | 이곳 이름 없음 |
+| 11. 네이버 AI 브리핑 2026-12-20 | https://blog.naver.com/griumjari333/224230565067 | 이곳 이름 없음 |
+| 12. 구글 AI 개요 2026-12-27 | https://www.youtube.com/watch?v=OEDV3fzhd74 | 소개 쪽 |
+| 12. 구글 AI 개요 2026-12-27 | https://www.gmemorialpark.com/ | 이곳 이름 없음 |
+| 12. 구글 AI 개요 2026-12-27 | https://www.youtube.com/watch?t=60&v=UY3XH5Ip3OA | 이곳 이름 없음 |
+| 12. 구글 AI 개요 2026-12-27 | https://blog.naver.com/easyending1/222624361922?viewType=pc | 이곳 이름 없음 |
+| 12. 구글 AI 개요 2026-12-27 | https://www.maneopark.co.kr/mortuary/treefarm | 이곳 이름 없음 |
+| 12. 구글 AI 개요 2026-12-27 | http://thesky.kr/sub05 | 이곳 이름 없음 |
+| 13. 네이버 AI 브리핑 2026-12-27 | https://www.genrank.com/ko-kr/e/%ED%95%98%EB%8A%98%EC%B6%94%EB%AA%A8%EA%B3%B5%EC%9B%90-%EC%97%AC%EB%9F%AC-%EC%A7%80%EC%97%AD-%EC%88%98%EB%AA%A9%EC%9E%A5-%EC%9A%B4%EC%98%81 | 열리지 않음 |
+| 13. 네이버 AI 브리핑 2026-12-27 | https://www.genrank.com/ko-kr/q/care-funeral-best-eco-burial-2 | 열리지 않음 |
+| 13. 네이버 AI 브리핑 2026-12-27 | https://the-shimm.kr/guides/memorial-park-guide/ | 이곳 이름 없음 |
+| 13. 네이버 AI 브리핑 2026-12-27 | https://blog.naver.com/dqyvvergb/224276832978 | 이곳 이름 없음 |
+| 13. 네이버 AI 브리핑 2026-12-27 | https://blog.naver.com/bhpark1009/224246938563 | 이곳 이름 없음 |

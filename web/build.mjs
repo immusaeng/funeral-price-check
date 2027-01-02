@@ -10,7 +10,7 @@ import { extra } from './extra.mjs';
 import { cited, common, label, about } from './sources.mjs';
 import { META, head } from './head.mjs';
 import { graves, limited } from './graves.mjs';
-import { cell, count, names as spots, tally, band, pyre as burn, CHIPS } from './places.mjs';
+import { cell, count, names as spots, tally, band, pyre as burn, callNow, asks, fees, where, dial, md, CHIPS } from './places.mjs';
 const D = new URL('../data/funeral/', import.meta.url);
 const J = f => JSON.parse(fs.readFileSync(new URL('../../' + f, D)));
 const list = JSON.parse(fs.readFileSync(new URL('funeral-list.json', D))).slice(1);
@@ -329,8 +329,12 @@ if (process.env.RUN_EVENT) { runs.push({ at: new Date().toISOString(), by: proce
 const clock = at => new Date(at).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: false }), BY = { schedule: '예약 실행', push: '화면을 고쳐 올릴 때', workflow_dispatch: '직접 실행' };
 const timed = runs.filter(r => r.by === 'schedule'), ran = [...timed.slice(-10), ...runs.filter(r => r.by !== 'schedule').slice(-3)].sort((a, b) => b.at.localeCompare(a.at));
 const start = out.find(r => r.slug === 'gg-suwon'); // 처음 온 사람에게 예시로 보이는 지역. 두 번째부터는 app.js가 고른 지역이나 접속한 지역으로 바꾼다
-const hasCards = process.env.CARDS === '0' || await makeCards([{ id: 'index', title: '봉안당과 수목장, 고인 주소로 확인', big: '새로 모실 수 있나', sub: 'AI가 권한 곳의 자리와 관내 자격, 사용료를 한 벽에' }, { id: 'binso', title: '장례식장, 가족이 함께 정하세요', big: '세 곳을 나란히', sub: '한 곳씩 나눠 걸고, 방 없으면 다음 곳, 답은 한 화면에' }, { id: 'check', title: '장례식장 추천, AI 답과 정부 자료', big: `${refs.length}개 중 ${ROOTED.length}개`, sub: '같은 사이트 하나를 근거로 붙인 AI 답' },
+const rest = graves(fires), W = rest.stat;
+// 장소 쪽의 한 줄 상태. 주소를 고르기 전이라 누가 모실 수 있는 곳인지만 적는다
+const stand = p => p.chg ? '전화로 확인' : p.x ? '새로 모실 자리 없음' : !p.o ? (p.t ? '사설, 값과 자리는 전화로' : '공식 목록에서 찾지 못함') : !p.r || p.r.any || !p.u ? '전화로 확인' : `${p.r.in.length > 2 ? p.r.in.length + '개 시' : p.r.in.map(where).join('·')} 주민 ${won(p.r.won)}부터`;
+const hasCards = process.env.CARDS === '0' || await makeCards([{ id: 'index', title: '봉안당과 수목장, 고인 주소로 확인', big: '새로 모실 수 있나', sub: 'AI가 권한 곳의 자리와 사는 곳 조건, 사용료를 한 벽에' }, { id: 'binso', title: '장례식장, 가족이 함께 정하세요', big: '세 곳을 나란히', sub: '한 곳씩 나눠 걸고, 방 없으면 다음 곳, 답은 한 화면에' }, { id: 'check', title: '장례식장 추천, AI 답과 정부 자료', big: `${refs.length}개 중 ${ROOTED.length}개`, sub: '같은 사이트 하나를 근거로 붙인 AI 답' },
   ...out.map(r => ({ id: 'q-' + r.slug, title: r.asked, lines: r.said.map(a => [a.ai, `장례식장 이름 ${a.names.filter(x => !x.other).length}개를 말함`]) })), ...out.map(r => ({ id: r.slug, title: r.name + ' 장례식장 비교', halls: art(top(r)) })),
+  ...rest.data.ai.map(p => ({ id: 'p-' + p.k, title: p.n, lines: [[stand(p), ''], [`AI 답 ${p.c}개`, '최근 4주, AI 6개의 답 48개 가운데'.replace('48', W.total)]] })),
   ...Object.keys(homes).map(slim).map(h => { const c = checks(h).find(c => !c.ok); return { id: h.k, title: h.n, ...(c?.k === '빈소료' ? { vs: clash({ ...c, h }) } : { halls: art([c ? { ...h, p: null } : h]) }) }; })], fileURLToPath(new URL('og/', OUT)));
 
 const board = (hs, up = '') => `<div id="board" data-keys="${hs.map(h => h.k).join(',')}">${compare(hs, { ...OPT, fires, typ }, up)}</div>`;
@@ -385,7 +389,7 @@ const first = top(start);
 const S_ = Object.keys(homes).map(slim), priced = S_.filter(h => h.r.length).length;
 const KNOWN = `하루 빈소 요금을 견줄 수 있는 곳은 ${priced}곳`;
 // 첫 화면: AI가 권한 봉안당과 수목장을 고인 주소로 확인하는 벽. 처음에는 수원을 예시로 그리고 places.js가 고른 주소로 바꾼다
-const rest = graves(fires), W = rest.stat, HOME = '경기|수원시', day1 = w => full(w) + ' 주 측정';
+const HOME = '경기|수원시', SKY = rest.data.ai.find(p => p.n === '국립하늘숲추모원' && p.x && !p.chg), FRESH = W.last === W.rank.asOf;
 const unitOf = x => { const p = regions.find(q => q.id === x.parent_id)?.name_ko; return p ? `${short(p)}|${x.name_ko.split(' ')[0]}` : short(x.name_ko) + '|'; };
 const spot = out.map(r => [r.slug, unitOf(regions.find(x => x.slug === r.slug)), ...LL[r.slug]]);
 for (const x of spot) if (!rest.data.units.includes(x[1])) throw Error('주소 목록에 없는 지역 ' + x);
@@ -396,22 +400,34 @@ page('index.html', META.home({ n: W.places, pub: W.pub + rest.data.pub.length })
 `<script>if(/[?&]c=/.test(location.search))location.replace('binso.html'+location.search+location.hash)</script>
 <header class="hero vault">${brand('')}
 <p class="first"><a href="binso.html">빈소 정하기</a></p>
-<h1>AI가 권한 <span>봉안당·수목장,</span> 고인 주소로 확인</h1>
+${SKY ? `<h1${FRESH ? '' : ' class="long"'}>GenRank.com 수목장 질문 ${FRESH ? '추천 점수 1위' : `${day(W.rank.asOf)} 주 추천 점수 1위였던`} 국립하늘숲추모원은 새로 모실 자리가 없습니다</h1>
+<p class="told">꼽은 답 ${W.sky}개 중 만장이라고 말한 답 <b>${W.skyTold}개</b></p>
+<p class="what">AI가 권한 봉안당·수목장, 고인 주소로 확인하세요</p>` : `<h1>AI가 권한 봉안당·수목장, 고인 주소로 확인하세요</h1>`}
 <div class="addr"><label for="addr">고인이 사시던 곳</label><select id="addr">${opts(HOME, '')}</select><p class="chips">${CHIPS.map(([u, t]) => `<button type="button" data-home="${u}" aria-pressed="${u === HOME}">${t}</button>`).join('')}<button type="button" id="here">내 위치로</button></p></div>
 <p class="sub" id="spot" aria-live="polite">예시로 수원을 넣었습니다. 사시던 곳으로 바꿔 주세요.</p>
 <p class="count" id="count" aria-live="polite">${count(rest.data, HOME, '')}</p>
 <p id="names">${spots(rest.data, HOME, '')}</p>
+<p class="callnow" id="callnow">${callNow(rest.data, HOME, '')}</p>
 </header>
-<section id="wall" class="vault"><h2 class="sub">칸을 누르면 사용료, 전화번호, AI가 한 말</h2>
+<section id="wall" class="vault"><h2 class="sub">칸을 누르면 값, 전화번호, 물을 말이 나옵니다</h2>
 <ul class="cells" id="cells">${rest.data.ai.map(p => cell(p, HOME, '')).join('')}</ul><p class="rest"><button type="button" id="all">나머지 칸 보기</button></p>
-<p class="sub" id="span">답 수는 ${day(W.last)} 주까지 최근 4주에 AI 6개가 한 답에서 셌고, 날짜는 마지막으로 꼽힌 측정 주입니다.</p>
+<p class="sub" id="span">모실 수 있는 곳은 공식 안내에 이 주소로 된다고 적힌 공설만 셌습니다. 답 수는 ${day(W.last)} 주까지 최근 4주에 AI 6개가 한 답에서 셌고, 날짜는 마지막으로 꼽힌 측정 주입니다.</p>
 <p id="tally">${tally(rest.data, HOME, '')}</p>
 <p class="famrow"><label for="fam">자녀나 배우자가 사는 시·군</label><select id="fam">${opts('', '<option value="">고르지 않음</option>')}</select><small>가족이 사는 곳으로도 모시는 공설이 있습니다.</small></p></section>
 <section id="keep2"><h2>부모님 주소를 미리 저장해 두세요</h2><p id="since" hidden></p><p>다시 열면 그사이 자리 상태가 바뀐 곳과 AI가 새로 꼽은 곳을 알려 드립니다. 주소는 이 휴대폰에만 남습니다.</p><p class="picks"><button type="button" class="pick" id="keepaddr">이 주소 저장하기</button><button type="button" class="pick" id="ics">매달 알림을 달력에 넣기</button></p></section>
 <section id="seen"><h2>AI는 지금 이렇게 권합니다</h2>
-${W.ask.map(q => `<p>${link(G + '/q/' + q.slug, q.slug === 'care-funeral-best-eco-burial-2' ? '수목장 질문' : '봉안당 질문')} ${q.top.map(([n, c]) => `${esc(n)} <b>${c}/${q.n}</b>`).join(', ')}</p>`).join('\n')}
+${W.ask.map(q => `<p class="askq">${link(G + '/q/' + q.slug, q.slug === 'care-funeral-best-eco-burial-2' ? '수목장 질문' : '봉안당 질문')} ${q.top.map(([n, c]) => `${esc(n)} <b>${c}/${q.n}</b>`).join(', ')}</p>`).join('\n')}
 <p class="sub">${day(W.last)} 주 GenRank.com 화면의 수입니다. ${W.ask[0].n}개는 AI 6개가 최근 4주에 한 답입니다. 매일 새 측정을 확인해 주가 바뀌면 이 수와 칸이 함께 바뀝니다. 마지막 확인 ${full(updated)}.</p>
-${W.sky ? `<p class="fact">AI 수목장 추천 점수 1위${W.streak ? `(${W.streak}주 연속)` : '였던'} 국립하늘숲추모원은 2023년 5월 새로 모실 자리가 다 찼습니다. 이곳이 나온 AI 답 ${W.sky}개 중 이를 알린 답은 ${W.skyTold}개입니다. <span>${link(NOTICE, '공식 공지')} ${link(TREE, 'GenRank.com 질문')} <a href="check.html#places">답 원문</a> <small>${day(W.last)} 주 측정</small></span></p>` : ''}
+${SKY ? `<h3>국립하늘숲추모원을 꼽은 답은 만장을 말했나</h3>
+<p class="fact">2023년 5월에 새로 모실 자리가 다 찼습니다. ${SKY.y ? `만장이라고 말한 답은 ${W.sky}개 중 ${W.skyTold}개입니다.` : `꼽은 답 ${W.sky}개 가운데 만장이라고 말한 답은 없습니다.`}</p>
+<ul class="ledger">${W.ledger.map(([w, n, y]) => `<li><span>${md(w)}</span> <b>${y}/${n}</b></li>`).join('')}<li><span>${md(W.next)}</span> ${updated < W.next ? '다음 측정' : '측정 중'}</li></ul>
+<p class="sub">주마다 만장을 말한 답 / 이곳을 꼽은 답입니다.</p>
+${W.cite ? `<p>이 답 ${W.sky}개가 붙인 근거 주소 ${W.cite.n}개를 공식 만장 공지와 맞대 봤습니다. 이곳을 소개한 쪽 <b>${W.cite.intro}개</b>, 만장 공지 쪽 <b>${W.cite.notice}개</b>.${W.cite.shut ? ` ${W.cite.shut}개는 열리지 않아 세지 못했습니다.` : ''}</p>
+${W.cite.press.map(([u, , who, w]) => `<p>${md(w)} 주 ${esc(josa(who, '은/는'))} 이곳이 만장됐다고 적은 ${link(u, '기사')}를 근거로 붙이고도 그 말을 하지 않았습니다.</p>`).join('')}` : ''}
+<p class="fact"><span>${link(NOTICE, '공식 만장 공지')} ${link(TREE, 'GenRank.com 질문')} <a href="check.html#places">답 원문</a></span></p>
+<p class="sub">추천 점수는 GenRank.com 질문 화면에서 읽었습니다. ${md(new Date(Date.parse(W.rank.asOf) - (W.rank.weeks - 1) * 6048e5).toISOString().slice(0, 10))} 주부터 ${md(W.rank.asOf)} 주까지 ${W.rank.weeks}주 연속 1위였습니다.</p>` : ''}
+${W.first.length ? `<h3>이번에 새로 나온 곳</h3><p>${md(W.last)} 주 AI가 처음 꼽은 곳 <b>${W.first.length}곳</b>, 그중 <b>${W.firstFull.length}곳</b>은 이미 자리가 없습니다. ${W.first.map(n => { const p = rest.data.ai.find(p => p.n === n); return `<a href="p/${p.k}.html">${esc(n)}</a>`; }).join(', ')}</p><p class="sub">${full(W.since)} 주부터 받아 둔 답에 없던 이름입니다.</p>` : ''}
+<details class="how"><summary>AI가 권한 ${W.places}곳을 하나씩 보기</summary><nav aria-label="AI가 권한 곳">${rest.data.ai.map(p => `<a href="p/${p.k}.html">${esc(p.n)}</a>`).join('')}</nav></details>
 </section>
 <section id="burn"><h2>화장 요금</h2><p id="fires">${burn(rest.data, HOME)}</p></section>
 <section id="near2"><h2>AI가 꼽지 않은 가까운 공설</h2><div id="others">${band(rest.data, HOME)}</div>
@@ -438,12 +454,11 @@ page('binso.html', META.binso({ known: KNOWN }),
 const named = c => [c, `<a href="h/${c.h.k}.html">${esc(c.h.z)}</a>`], wrongTel = Object.values(homes).filter(h => h.phones.length).length;
 page('check.html', META.check({ lead: LEAD, odd: ODD }),
 `<header class="hero">${brand('')}<h1>AI 답과 정부 자료를<br>나란히 놓으면</h1><p>AI ${out[0].models.length}개에게 지역마다 “장례식장 추천해 줘”라고 물은 답(질문 ${out.length}개)을 보건복지부 자료와 견줬습니다. ${full(week)} 주 측정. ${link(CAT, 'GenRank.com 카테고리')}</p></header>
-<section id="places"><h2>모실 곳을 물은 AI 답 ${W.limited}개 중 ${W.told}개만 자격이나 만장을 알렸습니다</h2>
-<p>GenRank.com의 ${link(TREE, '수목장 질문')}과 ${link(HALL, '봉안당 질문')}에 AI 여섯이 네 주 동안 한 답 ${W.total}개를 봤습니다. 새로 모실 수 없거나 관내 주민만 받는 공설이 나온 답이 ${W.limited}개였고, 그중 이를 알린 답이 ${W.told}개입니다.</p>
-<table class="fires weeks"><tr><th>측정 주</th><th>답</th><th>그런 곳이 나온 답</th><th>알린 답</th></tr>${W.byWeek.map(([w, a, b, c]) => `<tr><td>${day(w)}</td><td>${a}개</td><td>${b}개</td><td>${c}개</td></tr>`).join('')}</table>
-${W.first.length ? `<p>${day(W.last)} 주에 처음 나온 곳: ${W.first.map(esc).join(', ')}.</p>` : ''}
-<p class="sub">넉넉하게 셌습니다. 답이 그곳이나 공설 전체를 두고 거주 요건, 관내·관외, 이용 자격 가운데 하나라도 말했으면 알린 것으로 봤습니다. 만장인 곳은 자리가 없다는 말이 있어야 알린 것입니다. AI가 꼽은 ${W.places}곳 중 공설 ${W.pub}곳은 공식 누리집을 열어 ${W.checked}곳의 자격이나 만장 여부를 확인했습니다. 나머지는 전화로 확인하라고 적었습니다.</p>
-<details class="how"><summary>국립하늘숲추모원이 나온 답 ${W.sky}개 보기</summary><p>공식 공지는 “2023년 5월 만장됨에 따라” 신규 안치와 계약을 마쳤다고 적었습니다(2026-11-04). 아래는 각 답에서 이곳을 두고 한 말입니다. ${link(NOTICE, '공식 공지')}</p>${rest.pairs.filter(x => x.p.n === '국립하늘숲추모원').map(x => `<blockquote><p>${esc(rest.quote(x.a.t, x.p))}</p><cite>${esc(x.a.ai)}, ${day(x.a.w)} 측정. ${x.ok ? '알림' : '알리지 않음'}</cite></blockquote>`).join('')}</details></section>
+<section id="places"><h2>모실 곳을 물은 AI 답 ${W.limited}개 중 ${W.told}개만 사는 곳 조건이나 만장을 말했습니다</h2>
+<p>GenRank.com의 ${link(TREE, '수목장 질문')}과 ${link(HALL, '봉안당 질문')}에 AI 여섯이 네 주 동안 한 답 ${W.total}개를 봤습니다. 새로 모실 수 없거나 그 지역 주민만 받는 공설이 나온 답이 ${W.limited}개였고, 그중 이를 말한 답이 ${W.told}개입니다.</p>
+<table class="fires weeks"><tr><th>측정 주</th><th>답</th><th>그런 곳이 나온 답</th><th>말한 답</th></tr>${W.byWeek.map(([w, a, b, c]) => `<tr><td>${day(w)}</td><td>${a}개</td><td>${b}개</td><td>${c}개</td></tr>`).join('')}</table>
+<p class="sub">넉넉하게 셌습니다. 답이 그곳이나 공설 전체를 두고 거주 요건, 관내·관외, 이용 자격 가운데 하나라도 말했으면 말한 것으로 셌습니다. 만장인 곳은 자리가 없다는 말이 있어야 합니다. AI가 꼽은 ${W.places}곳 중 공설 ${W.pub}곳은 공식 누리집을 열어 ${W.checked}곳의 자격이나 만장 여부를 확인했습니다. 나머지는 전화로 확인하라고 적었습니다.</p>
+<details class="how"><summary>국립하늘숲추모원이 나온 답 ${W.sky}개 보기</summary><p>공식 공지는 “2023년 5월 만장됨에 따라” 신규 안치와 계약을 마쳤다고 적었습니다(2026-11-04). 아래는 각 답에서 이곳을 두고 한 말입니다. ${link(NOTICE, '공식 공지')}</p>${rest.pairs.filter(x => x.p.n === '국립하늘숲추모원').map(x => `<blockquote><p>${esc(rest.quote(x.a.t, x.p))}</p><cite>${esc(x.a.ai)}, ${day(x.a.w)} 측정. ${x.ok ? '만장이라고 말함' : '만장이라는 말 없음'}</cite></blockquote>`).join('')}</details></section>
 <section id="root"><h2>${LEAD}</h2><p>${esc(josa(ROOTNAME, '이/가'))} 지역 ${out.length}곳 중 ${spread.length}곳의 답에 나왔습니다. ${thick.length}곳에서는 AI 셋 이상이 함께 붙였습니다.${past ? ` 지난주에는 ${past.length}개 중 ${past.filter(m => m.has(ROOT)).length}개였습니다.` : ''}</p>
 <p><b>AI 여섯이 같은 곳을 말해도 여섯 번 따로 확인된 것은 아닙니다.</b> 요금과 주차를 정부 자료로 견주고, 빈 방은 전화로 물어보세요. 공공데이터포털이나 정부의 e하늘 장사정보를 붙인 답은 ${gov}개였습니다. <a href="binso.html">세 곳 나눠 걸기</a></p>
 <div class="soil">${out.map(r => { const l = rootIn(r); return `<a href="q/${r.slug}.html"><b>${esc(plain(r.label))}</b><span class="dots" role="img" aria-label="AI ${l.length}개 중 ${l.filter(Boolean).length}개가 이 사이트를 붙임">${[...l].sort((a, b) => b - a).map(x => `<i${x ? ' class="on"' : ''}></i>`).join('')}</span></a>`; }).join('')}</div>
@@ -504,7 +519,26 @@ ${s.d ? `<div class="root1 c0"><h3>AI 추천의 뿌리</h3>${rooted(s)}</div>` :
 ${h.rooms.length || s.m || s.s || s.y ? `<section><h2>공개 가격</h2>${residentNote(h)}<table>${h.rooms.map(([n, note, w]) => `<tr><td>${esc(n)} ${esc(note)}</td><td>${won(w)}</td></tr>`).join('')}${s.m ? `<tr><td>안치료 하루</td><td>${won(s.m)}부터</td></tr>` : ''}${s.s ? `<tr><td>육개장 1인분</td><td>${won(s.s)}부터</td></tr>` : ''}${s.y?.m ? `<tr><td>${s.y.m[1] ? '한 끼(밥, 국, 반찬 한 상)' : '한 끼(밥과 육개장)'}</td><td>${won(s.y.m[0])}부터</td></tr>` : ''}${s.y?.a ? `<tr><td>제단 꽃</td><td>${won(s.y.a[0])}부터</td></tr>` : ''}${s.y?.d ? `<tr><td>염습·입관(장례지도사가 하는 일)</td><td>${won(s.y.d)}부터</td></tr>` : ''}${s.y?.i ? `<tr><td>입관실 사용료${s.y.i[1] ? '(상조로 할 때)' : ''}</td><td>${won(s.y.i[0])}부터</td></tr>` : ''}${s.y?.l ? `<tr><td>영구차 리무진 ${esc(s.y.l[1])}</td><td>${won(s.y.l[0])}부터</td></tr>` : ''}${s.y?.b ? `<tr><td>영구차 버스 ${esc(s.y.b[1])}</td><td>${won(s.y.b[0])}부터</td></tr>` : ''}</table>${h.rooms.length ? `<p class="sub">빈소는 ${UNIT[h.unit]}입니다.</p>` : ''}</section>` : ''}`);
 }
 
-put(new URL('sitemap.xml', OUT), '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ['', 'binso.html', 'check.html', ...out.flatMap(r => [r.slug + '.html', 'q/' + r.slug + '.html']), ...Object.values(homes).map(h => 'h/' + h.key + '.html')].map(p => `<url><loc>${SITE}/${p}</loc><lastmod>${updated}</lastmod></url>`).join('') + '</urlset>');
+// 장소 쪽 /p/{열쇠}.html. 네 주가 지나 답에서 빠진 곳의 쪽과 그림은 지운다
+fs.mkdirSync(new URL('p/', OUT), { recursive: true });
+{ const keep = new Set(rest.data.ai.map(p => p.k)); for (const [d, re] of [['p/', /^(\w+)\.html$/], ['og/', /^p-(\w+)\.jpg$/]]) for (const f of fs.readdirSync(new URL(d, OUT))) if (re.test(f) && !keep.has(re.exec(f)[1])) fs.rmSync(new URL(d + f, OUT)); }
+for (const p of rest.data.ai) {
+  const s = stand(p), weeks = W.weeks.map(w => [w, rest.ai.find(x => x.k === p.k).on.filter(a => a.w === w).length]);
+  page(`p/${p.k}.html`, META.place({ key: p.k, name: p.n, area: p.g, state: s, c: p.c }),
+`<header class="hero">${brand('../')}<h1>${esc(p.n)}</h1><p>${esc(p.g)}, ${p.o ? '공설' : '사설'}</p>
+<p class="stand${p.x ? ' full' : ''}">${esc(s)}${p.x ? `<small>${esc(p.x)}, 공식 공지</small>` : ''}</p>
+${p.t ? `<p class="acts"><a href="tel:${dial(p.t)}">전화하기 ${esc(p.t)}</a></p>` : '<p>정부 목록에서 전화번호를 찾지 못했습니다.</p>'}</header>
+<section><h2>${p.x ? '대신 모실 수 있는 곳 찾기' : '고인 주소로 되는지 보기'}</h2><form class="askhome" action="../index.html"><label for="home">고인이 사시던 곳</label><select id="home" name="home" required>${opts('', '<option value="">골라 주세요</option>')}</select><input type="hidden" name="p" value="${p.k}"><button class="go">확인하기</button></form>
+${p.r?.say ? `<p>${esc(p.r.say)}</p>` : ''}${p.s ? `<p>${esc(p.s)}</p>` : ''}${p.o || p.x ? '' : '<p>사설은 사는 곳과 상관없이 모시는 곳이 많습니다. 자리와 위치마다 값이 달라 전화로 견적을 받아야 합니다.</p>'}
+${fees(p.f || [])}${p.m ? `<p>등록된 개인 한 분 가격 가운데 가장 낮은 값은 <b>${won(p.m)}</b>입니다.</p>` : ''}<p class="sub">${p.d ? `${link(p.u, '공식 누리집')} ${p.d} 확인. ` : ''}${p.f?.length || p.m ? '요금은 보건복지부 2026-11-17 자료나 공식 누리집에서 봤습니다. 관리비는 따로일 수 있습니다.' : ''}</p></section>
+<section><h2>전화로 물을 말</h2><ol class="asks">${[p.x ? '새로 모실 자리는 없는 것으로 압니다. 이미 모신 가족 곁에는 더 모실 수 있나요?' : '돌아가신 분이 사시던 곳이 ○○시입니다. 새로 모실 수 있나요?', ...asks(p, HOME, '').slice(1)].map(t => `<li>${esc(t)}</li>`).join('')}</ol></section>
+<section><h2>AI가 한 말</h2><p>최근 4주 답 ${W.total}개 중 ${p.c}개가 이곳을 꼽았습니다.${p.x ? ` 만장이라고 말한 답은 ${p.y}개입니다.` : ''}</p>
+<ul class="ledger">${weeks.map(([w, n]) => `<li><span>${md(w)}</span> <b>${n}개</b></li>`).join('')}</ul>
+${p.q.map(([who, w, t]) => `<blockquote><p>${esc(t)}</p><cite>${esc(who)}, ${esc(w)} 측정</cite></blockquote>`).join('') || '<p class="sub">이름만 꼽고 따로 한 말은 없습니다.</p>'}
+<p class="more">${link(p.e, 'GenRank.com에서 이곳 보기')} ${link(TREE, '수목장 질문')} ${link(HALL, '봉안당 질문')}</p></section>`);
+}
+
+put(new URL('sitemap.xml', OUT), '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ['', 'binso.html', 'check.html', ...out.flatMap(r => [r.slug + '.html', 'q/' + r.slug + '.html']), ...rest.data.ai.map(p => 'p/' + p.k + '.html'), ...Object.values(homes).map(h => 'h/' + h.key + '.html')].map(p => `<url><loc>${SITE}/${p}</loc><lastmod>${updated}</lastmod></url>`).join('') + '</urlset>');
 put(new URL('robots.txt', OUT), `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`);
 const S = Object.keys(homes).map(slim);
 console.log(`지역 ${out.length}, 장례식장 ${S.length} (AI가 말한 ${mentioned.size}), 하루 요금 ${S.filter(h => h.r.length).length}, 주차 ${S.filter(h => h.p != null).length}, 안치 ${S.filter(h => h.m).length}, 육개장 ${S.filter(h => h.s).length}, 한 끼 ${typ.m[0]}, 제단 꽃 ${typ.a[0]}, 염습·입관 ${typ.d[0]}, 리무진 ${typ.l[0]}, 버스 ${typ.b[0]}, 말 ${quotes}문장 ${quoted}곳, 네이버 장소 ${Object.values(homes).filter(h => h.place).length}`);

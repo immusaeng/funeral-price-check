@@ -7,7 +7,7 @@ export const META = {
   // 첫 화면 /
   home: ({ n, pub }) => [
     '모실 곳: 고인 주소로 확인하는 봉안당과 수목장',
-    `AI가 권한 봉안당과 수목장 ${n}곳이 새로 모실 수 있는 곳인지 고인 주소로 확인합니다. 공설 ${pub}곳의 관내 자격과 사용료, 화장 요금을 함께 봅니다.`,
+    `AI가 권한 봉안당과 수목장 ${n}곳이 새로 모실 수 있는 곳인지 고인 주소로 확인합니다. 공설 ${pub}곳의 사는 곳 조건과 사용료, 화장 요금을 함께 봅니다.`,
     'og/index.jpg'],
   // 빈소 비교 /binso.html
   binso: ({ known }) => [
@@ -29,6 +29,11 @@ export const META = {
     `“${asked}” AI ${models}개가 말한 장례식장`,
     `“${asked}”에 AI ${models}개가 ${count} ${week} 주 측정.`,
     `og/q-${slug}.jpg`],
+  // AI가 권한 봉안당·수목장 한 곳 /p/{열쇠}.html
+  place: ({ key, name, area, state, c }) => [
+    `${name}: 새로 모실 수 있나, 전화로 물을 말`,
+    `${name}(${area}). ${state}. 최근 4주 AI 답 ${c}개가 꼽은 곳입니다. 고인 주소로 되는지, 값과 전화번호, AI가 한 말을 봅니다.`,
+    `og/p-${key}.jpg`],
   // 장례식장 한 곳 /h/{번호}.html
   hall: ({ key, name, addr, money, park }) => [
     `${name} ${money || '빈소 정보'}, 주차, AI가 한 말`,

@@ -1,6 +1,6 @@
 // 첫 화면(모실 곳): 고인 주소를 바꾸면 안치단 벽, 요금, 가까운 공설이 함께 바뀐다. 규칙은 places.mjs에 있다
 // 고른 주소와 전화할 곳은 이 브라우저와 가족에게 보내는 주소(#)에만 남는다. 서버로 보내지 않는다
-import { verdict, count, names, tally, cell, band, pyre, sheet, list, calls, text, where } from './places.mjs';
+import { verdict, count, names, tally, cell, band, pyre, sheet, list, calls, text, where, callNow, memo } from './places.mjs';
 import { esc, day, josa } from './compare.mjs';
 const $ = id => document.getElementById(id), get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 const st = { h: $('addr').value, f: '', g: {}, s: '' }, url = new URL(location.href), box = $('sheet');
@@ -8,14 +8,14 @@ const ready = fetch('places.json', { signal: AbortSignal.timeout?.(15000) }).the
 ready.catch(() => { $('spot').innerHTML = '모실 곳 자료를 불러오지 못해 주소를 바꿀 수 없습니다. <button type="button" onclick="location.reload()">다시 불러오기</button>'; });
 let d, on;
 
-const clean = s => String(s || '').replace(/[.,~]/g, ' ').trim().slice(0, 12);
-const hash = () => { const p = new URLSearchParams(), g = Object.entries(st.g); if (g.length) p.set('g', g.map(([k, v]) => [k, ...v.map(clean)].join('.')).join('~')); if (st.s) p.set('s', st.s); return p.size ? '#' + p : ''; };
+const clean = (s, n = 12) => String(s || '').replace(/[.,~]/g, ' ').trim().replace(/\s+/g, ' ').slice(0, n);
+const hash = () => { const p = new URLSearchParams(), g = Object.entries(st.g); if (g.length) p.set('g', g.map(([k, v]) => [k, clean(v[0]), clean(v[1]), clean(v[2], 40)].join('.').replace(/\.+$/, '')).join('~')); if (st.s) p.set('s', st.s); return p.size ? '#' + p : ''; };
 const href = () => { const u = new URL(location.pathname, location.href); u.searchParams.set('home', st.h); if (st.f) u.searchParams.set('fam', st.f); return u.href + hash(); };
 const states = (h, f) => Object.fromEntries(d.ai.map(p => [p.k, verdict(p, h, f).s]));
 
 function draw(move) {
   const go = () => {
-    $('count').innerHTML = count(d, st.h, st.f); $('names').textContent = names(d, st.h, st.f);
+    $('count').innerHTML = count(d, st.h, st.f); $('names').textContent = names(d, st.h, st.f); $('callnow').innerHTML = callNow(d, st.h, st.f);
     $('cells').innerHTML = d.ai.map(p => cell(p, st.h, st.f)).join(''); $('tally').innerHTML = tally(d, st.h, st.f);
     $('fires').innerHTML = pyre(d, st.h); $('others').innerHTML = band(d, st.h);
     $('addr').value = st.h; $('fam').value = st.f;
@@ -45,19 +45,21 @@ document.addEventListener('click', async e => {
   if (b.id === 'keepaddr') { await ready; b.textContent = set('saved', { h: st.h, f: st.f, at: new Date().toISOString().slice(0, 10), v: states(st.h, st.f) }) ? `${josa(where(st.h), '을/를')} 저장했습니다` : '이 브라우저에는 저장할 수 없습니다'; return; }
   if (b.id === 'ics') return ics();
   if (!on) return;
-  const g = () => st.g[on.k] ||= ['', ''];
+  const g = () => st.g[on.k] ||= ['', '', ''];
   if (t.who) { g()[0] = st.g[on.k][0] === t.who ? '' : t.who; }
   else if (t.ans) { g()[1] = st.g[on.k][1] === t.ans ? '' : t.ans; }
+  else if ('line' in t) return give(b, memo(on, g()), '');
   else if ('site' in t) { st.s = st.s === on.k ? '' : on.k; if (st.s) g(); }
   else return;
   if (!st.g[on.k]?.some(Boolean) && st.s !== on.k) delete st.g[on.k];
   const again = Object.entries(t)[0]; save(); show(on.k, true); box.querySelector(`[data-${again[0]}="${again[1]}"]`)?.focus({ preventScroll: true });
 });
-box.addEventListener('change', e => { const v = clean(e.target.value); if (!on) return; (st.g[on.k] ||= ['', ''])[0] = v; if (!st.g[on.k].some(Boolean)) delete st.g[on.k]; save(); });
-box.addEventListener('click', e => { if (e.target === box) box.close(); if (e.target.closest('a[href^=tel]') && on) { st.g[on.k] ||= ['', '']; save(); } });
+box.addEventListener('change', e => { if (!on) return; const note = e.target.classList.contains('note'), g = st.g[on.k] ||= ['', '', '']; g[note ? 2 : 0] = clean(e.target.value, note ? 40 : 12); if (!st.g[on.k].some(Boolean)) delete st.g[on.k]; save(); if (note) show(on.k, true); });
+box.addEventListener('click', e => { if (e.target === box) box.close(); if (e.target.closest('a[href^=tel]') && on) { st.g[on.k] ||= ['', '', '']; save(); } });
 $('addr').addEventListener('change', async e => { const h = e.target.value; await ready; pick(h); });
 $('fam').addEventListener('change', async e => { st.f = e.target.value; await ready; set('addr', { h: st.h, f: st.f }); save(); draw(true); });
-async function send(b) { const t = text(d, st), u = href(); try { if (navigator.share) await navigator.share({ text: t, url: u }); else { await navigator.clipboard.writeText(t + '\n' + u); b.textContent = '복사했습니다. 붙여 넣어 보내세요'; } } catch (e) { if (e.name !== 'AbortError') prompt('아래 내용을 복사해 보내세요', t + ' ' + u); } }
+const send = b => give(b, text(d, st), href());
+async function give(b, t, u) { try { if (navigator.share) await navigator.share(u ? { text: t, url: u } : { text: t }); else { await navigator.clipboard.writeText(`${t}\n${u}`.trim()); b.textContent = '복사했습니다. 붙여 넣어 보내세요'; } } catch (e) { if (e.name !== 'AbortError') prompt('아래 내용을 복사해 보내세요', t + ' ' + u); } }
 
 // 매달 1일 오전 10시에 다시 보라고 달력에 넣는 파일
 function ics() {
@@ -79,9 +81,9 @@ ready.then(async x => {
   else if (region) { st.h = region[1]; $('spot').textContent = '장례식장을 찾던 지역입니다. 고인이 사시던 곳이 다르면 바꿔 주세요.'; }
   else { let may; try { may = (await navigator.permissions.query({ name: 'geolocation' })).state; } catch {} if (may === 'granted') locate().then(r => { if (!get('addr')) { st.h = r[1]; $('spot').textContent = '접속한 위치에서 가장 가까운 곳입니다. 고인이 사시던 곳이 다르면 바꿔 주세요.'; draw(); } }).catch(() => {}); }
   const g = h.get('g'); // 받은 전화 목록이 먼저, 없으면 이 휴대폰에 남은 것
-  if (g || h.get('s')) { for (const s of (g || '').split('~')) { const [k, who, ans] = s.split('.'); if (keys.has(k)) st.g[k] = [clean(who), clean(ans)]; } if (keys.has(h.get('s'))) st.s = h.get('s'); }
-  else if (!q.get('home') && mine) { for (const [k, v] of Object.entries(mine.g || {})) if (keys.has(k)) st.g[k] = [clean(v?.[0]), clean(v?.[1])]; if (keys.has(mine.s)) st.s = mine.s; }
-  draw();
+  if (g || h.get('s')) { for (const s of (g || '').split('~')) { const [k, who, ans, note] = s.split('.'); if (keys.has(k)) st.g[k] = [clean(who), clean(ans), clean(note, 40)]; } if (keys.has(h.get('s'))) st.s = h.get('s'); }
+  else if (!q.get('home') && mine) { for (const [k, v] of Object.entries(mine.g || {})) if (keys.has(k)) st.g[k] = [clean(v?.[0]), clean(v?.[1]), clean(v?.[2], 40)]; if (keys.has(mine.s)) st.s = mine.s; }
+  draw(); if (keys.has(q.get('p'))) show(q.get('p')); // 장소 쪽에서 주소를 골라 왔을 때
   // 저장한 주소를 다시 열었을 때: 그사이 새로 꼽힌 곳과 상태가 바뀐 곳
   if (saved && ok(saved.h)) { const now = states(saved.h, saved.f), add = d.ai.filter(p => !saved.v?.[p.k]), moved = d.ai.filter(p => saved.v?.[p.k] && saved.v[p.k] !== now[p.k]), z = l => l.slice(0, 3).map(p => p.n).join(', ') + (l.length > 3 ? ` 외 ${l.length - 3}곳` : '');
     $('since').textContent = `${where(saved.h)}, ${day(saved.at)}에 저장. ${add.length || moved.length ? [moved.length && `그 뒤 상태가 바뀐 곳: ${z(moved)}`, add.length && `AI가 새로 꼽은 곳: ${z(add)}`].filter(Boolean).join('. ') : '그 뒤로 달라진 곳이 없습니다'}.`; $('since').hidden = false; }

@@ -58,7 +58,7 @@ for (const h of data.halls) assert.equal(checks(h).some(c => !c.ok), read(`h/${h
 console.log('AI가 한 말', lines + '문장, 두 갈래 이상', twice + '문장, 갈래 빠짐 0');
 // 전화 단추는 정부 자료의 번호여야 한다. 화면의 전화 링크는 모두 정부 자료에 있는 장례식장이나 화장시설 번호다
 const gov = path.join(S, '../../data/funeral/funeral-list.json'), dg = s => String(s || '').replace(/\D/g, '');
-if (fs.existsSync(gov)) { const id = r => crypto.createHash('sha1').update(r[2] + r[3]).digest('hex').slice(0, 8), tels = new Map(JSON.parse(fs.readFileSync(gov)).slice(1).map(r => [id(r), dg(r[4])])); let n = 0; const known = new Set([...tels.values(), ...data.fires.map(f => dg(f[3])), ...JSON.parse(fs.readFileSync(path.join(path.dirname(gov), 'rest-list.json'))).map(r => dg(r[5]))]);
+if (fs.existsSync(gov)) { const id = r => crypto.createHash('sha1').update(r[2] + r[3]).digest('hex').slice(0, 8), tels = new Map(JSON.parse(fs.readFileSync(gov)).slice(1).map(r => [id(r), dg(r[4])])); let n = 0; const known = new Set([...tels.values(), ...data.fires.map(f => dg(f[3])), ...JSON.parse(fs.readFileSync(path.join(path.dirname(gov), 'rest-list.json'))).map(r => dg(String(r[5] || '').replace(/^0\d+-(?=1[5-9]\d\d-)/, '')))]);
   for (const h of data.halls) { const t = one(read(`h/${h.k}.html`), /href="tel:([^"]*)"/); assert.equal(dg(h.t), tels.get(h.k), h.n + ' 전화'); if (h.t) { assert.equal(dg(t), tels.get(h.k), h.n + ' 전화 단추'); n++; } }
   for (const f of files) for (const [, p] of read(f).matchAll(/href="tel:([^"]*)"/g)) assert(known.has(dg(p)), `${f} 정부 자료에 없는 전화 ${p}`);
   assert(!files.some(f => /228-2401/.test(read(f))) && /화장장 번호 031-228-2400/.test(read('binso.html')), '수원시연화장 번호');
@@ -103,7 +103,12 @@ assert.equal((check.match(/class="(gap|same|tie)"/g) || []).length, +head.split(
   for (const p of P.pub) for (const f of p.f) assert(f[1] >= 3e4 && f[1] <= 5e6 && (!f[2] || f[2] > f[1]), p.n + ' 사용료 ' + f);
   const dir = path.join(S, '../../data/memorial'); if (fs.existsSync(dir)) { const l = fs.readdirSync(dir).sort().slice(-4).flatMap(f => JSON.parse(fs.readFileSync(path.join(dir, f))).results.flatMap(q => q.responses)), sky = l.filter(a => (a.entities || []).some(e => e.name === '국립하늘숲추모원')); assert.deepEqual([l.length, sky.length], [w.total, w.sky], '모실 곳 답의 수'); if (!w.skyTold) assert(!sky.some(a => a.response_text.split('\n').some(s => /하늘숲/.test(s) && /만장|마감|종료/.test(s))), '하늘숲 만장을 알린 답');
     for (const k of w.ask) { const x = fs.readdirSync(dir).sort().slice(-4).flatMap(f => JSON.parse(fs.readFileSync(path.join(dir, f))).results.filter(q => q.question.slug === k.slug).flatMap(q => q.responses)); assert.equal(x.length, k.n); for (const [n, c] of k.top) assert.equal(x.filter(a => (a.entities || []).some(e => e.name === n)).length, c, n + ' 질문 화면의 수'); } assert(!/48개|11개만/.test(t), '두 질문을 합친 수는 첫 화면에 두지 않는다');
-    assert.equal((check.match(/알리지 않음<\/cite>|알림<\/cite>/g) || []).length, w.sky, '점검 화면의 하늘숲 답'); }
+    assert.equal((check.match(/만장이라는 말 없음<\/cite>|만장이라고 말함<\/cite>/g) || []).length, w.sky, '점검 화면의 하늘숲 답');
+    // 첫 화면 맨 위의 수와 주별 장부. 근거 주소 수는 원문에서 다시 센다
+    assert(t.includes(`꼽은 답 ${sky.length}개 중 만장이라고 말한 답 <b>${w.skyTold}개</b>`) && !/알린 답|가장 많이 권한/.test(t), '첫 화면의 수'); assert.deepEqual([w.ledger.reduce((n, x) => n + x[1], 0), w.ledger.reduce((n, x) => n + x[2], 0)], [w.sky, w.skyTold], '장부의 합');
+    if (w.cite) assert.equal(sky.flatMap(a => a.citations || []).length, w.cite.n, '근거 주소 수');
+    const prev = fs.readdirSync(dir).sort().slice(0, -1).flatMap(f => JSON.parse(fs.readFileSync(path.join(dir, f))).results.flatMap(q => q.responses)).map(a => a.response_text + JSON.stringify(a.entities)).join(); for (const n of w.first) assert(!prev.includes(n), n + ' 처음 나온 곳'); }
+  for (const p of P.ai) { const h = read(`p/${p.k}.html`); assert(h.includes(`<h1>${p.n.replaceAll('&', '&amp;')}</h1>`) && h.includes(`중 ${p.c}개가 이곳을 꼽았습니다`) && h.includes(p.e.replaceAll('&', '&amp;')) && (!p.x || p.chg || h.includes('새로 모실 자리 없음')), p.n + ' 장소 쪽'); } assert.equal(files.filter(f => f.startsWith('p/')).length, P.ai.length, '장소 쪽 수');
   console.log('모실 곳', P.ai.length + '칸, 공설', w.pub + '곳 중 공식 확인', w.checked + '곳, 그 밖의 공설', P.pub.length + '곳. 답', w.total + '개 중', w.limited + '개에 만장이나 관내 전용,', w.told + '개가 알림'); }
 // 화장시설 요금: 관내가 관외보다 비싸지 않다
 assert(data.fires.length > 40 && data.fires.every(f => !f[4] || !f[5] || f[4] <= f[5]), '화장시설');

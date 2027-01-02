@@ -9,6 +9,6 @@
 | binso.html의 head | [binso-head.html](binso-head.html) |
 | 64칸 판정 표 | [verdicts.md](verdicts.md) |
 | 숫자를 센 스크립트 | `node review/count.mjs` ([count.mjs](count.mjs), 자료 [answers.json](answers.json)) |
-| 국립하늘숲추모원이 나온 답 13개 원문 | [answers-13.md](answers-13.md) |
+| 국립하늘숲추모원이 나온 답 13개 원문과 근거 주소 73개를 열어 본 결과 | [answers-13.md](answers-13.md) |
 | 만장 공지 | [notice.md](notice.md) |
 | 설명과 현황 | [README.md](../README.md), [STATUS.md](STATUS.md) |

@@ -65,10 +65,15 @@ main > .all > summary { min-height: 58px; font-size: 1.25rem; }
 .duty .call { min-height: 72px; width: 100%; }
 
 /* 첫 화면(모실 곳): 주소와 공설 수, 벽의 첫 줄이 한 화면에 든다. 칸은 한 줄에 세 개 */
-.hero.vault { display: block; padding-block: 14px 4px; background: linear-gradient(90deg, #141c23 42%, rgba(20, 28, 35, .5)), url(look/dawn-m.webp) calc(100% + 14px) -14px / 236px auto no-repeat #141c23; }
+.hero.vault { display: block; padding-block: 14px 4px; background: linear-gradient(90deg, #141c23 42%, rgba(20, 28, 35, .5)), linear-gradient(transparent 50px, #141c23 124px), url(look/dawn-m.webp) calc(100% + 14px) -14px / 236px auto no-repeat #141c23; }
 .hero.vault .brand { margin: 0; min-height: 44px; padding-right: 112px; align-items: center; gap: 0 12px; }
 .hero.vault .by { font-size: .9rem; }
-.vault h1 { font-size: 1.16rem; margin: 6px 0 4px; letter-spacing: -.05em; }
+.vault h1 { font-size: 1.16rem; line-height: 1.38; margin: 2px 0 0; padding-right: 60px; letter-spacing: -.05em; }
+.vault h1.long { padding-right: 0; }
+.told { font-size: 1.05rem; line-height: 1.5; margin: 3px 0 0 !important; }
+.what { font-size: .95rem; margin: 1px 0 0 !important; letter-spacing: -.03em; }
+.callnow { margin: 4px 0 2px !important; }
+.callnow .tel { min-height: 46px; padding: 0 20px; }
 .vault .first { position: absolute; top: 14px; right: 16px; }
 .first a { min-height: 44px; padding: 0 16px; }
 .addr { margin-top: 0; }
@@ -76,13 +81,13 @@ main > .all > summary { min-height: 58px; font-size: 1.25rem; }
 .chips { gap: 0 16px; margin: 2px 0 0 !important; }
 .vault #spot { min-height: 0; margin: 0; }
 .vault #spot:empty { display: none; }
-.count { margin: 10px 0 0 !important; justify-content: space-between; gap: 0 8px; }
+.count { margin: 4px 0 0 !important; justify-content: space-between; gap: 0 8px; }
 .count span { font-size: 1.28rem; line-height: 1.4; }
 .count strong { font-size: 3.1rem; line-height: 1.1; }
 #wall { padding-top: 0; }
 #wall .sub { margin: 0; }
 .cells { margin-top: 8px; }
-#names { font-size: .9rem; line-height: 1.5; margin: 2px 0 6px !important; }
+#names { font-size: .9rem; line-height: 1.5; margin: 0 !important; }
 .cells { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .cells button { min-height: 92px; padding: 9px 7px 0; }
 .cells b { font-size: .94rem; }
