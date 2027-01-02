@@ -2,6 +2,7 @@
 // 공식 근거(주소와 확인한 날)가 있는 곳만 판정한다. 나머지는 "전화로 확인"이다
 import fs from 'node:fs';
 import crypto from 'node:crypto';
+import { plain } from './places.mjs';
 const D = new URL('../data/', import.meta.url), G = 'https://www.genrank.com/ko-kr', DAY = '2027-01-02';
 const SHORT = { 경상남도: '경남', 경상북도: '경북', 충청남도: '충남', 충청북도: '충북' }, METRO = ['서울', '부산', '대구', '인천', '대전', '울산', '세종'];
 const sido = s => SHORT[s] || s.replace('전남광주통합특별시', '전남').replace(/(특별|광역)?(자치)?(시|도)$/, '');
@@ -11,9 +12,9 @@ const SEVEN = ['화성시', '부천시', '안산시', '안양시', '시흥시', 
 // AI가 꼽은 곳. a: GenRank.com의 이름들, o: 공식 목록의 이름, re: 답 안에서 찾는 말. 공설은 아래에 공식 누리집에서 확인한 것을 적는다
 const NAMED = [
   { n: '국립하늘숲추모원', a: ['국립하늘숲추모원'], o: '국립하늘숲추모원', re: /하늘숲/, x: '2023년 5월', u: 'https://sky.fowi.or.kr/nb/userboard/boardlist.do?bbsId=BBSMSTR_000000000041', s: '2023년 5월에 만장되어 새 안치와 계약을 모두 멈췄습니다. 이미 모신 가족의 추가 안치만 하고 있습니다. 새소식의 「국립하늘숲추모원 신규 안치(계약) 마감 안내」(2026-11-04)에 나옵니다.' },
-  { n: '용미리 1묘지 수목장', a: ['용미리 수목장', '서울시립 용미리1묘지 수목장'], o: '용미리 제1묘지 자연장지', re: /용미리/, x: '만장', u: 'https://www.sisul.or.kr/open_content/memorial/use/nature.jsp', s: '수목장은 만장입니다. 같은 묘지의 잔디장은 서울·고양·파주에 6개월 이상 주민등록이 있던 분을 모십니다(40년 50만 원).' },
-  { n: '서울시립승화원 추모의집', a: ['서울시립승화원'], o: '서울시립승화원 추모의집', re: /승화원/, x: '2022년 4월', u: 'https://www.sisul.or.kr/open_content/memorial/use/cinerary.jsp', s: '자리가 모자라 2022년 4월 25일부터 새로 봉안하지 않습니다.' },
-  { n: '용미리 추모의집', a: ['용미리 추모의 집'], o: '용미리건물식추모의집', re: /용미리 추모/, x: '2022년 4월', u: 'https://www.sisul.or.kr/open_content/memorial/use/cinerary.jsp', s: '자리가 모자라 2022년 4월 25일부터 새로 봉안하지 않습니다.' },
+  { n: '용미리 1묘지 수목장', a: ['용미리 수목장', '서울시립 용미리1묘지 수목장'], o: '용미리 제1묘지 자연장지', re: /용미리/, x: '만장', own: ['서울|'], u: 'https://www.sisul.or.kr/open_content/memorial/use/nature.jsp', s: '수목장은 만장입니다. 같은 묘지의 잔디장은 서울·고양·파주에 6개월 이상 주민등록이 있던 분을 모십니다(40년 50만 원).' },
+  { n: '서울시립승화원 추모의집', a: ['서울시립승화원'], o: '서울시립승화원 추모의집', re: /승화원/, x: '2022년 4월', own: ['서울|'], u: 'https://www.sisul.or.kr/open_content/memorial/use/cinerary.jsp', s: '자리가 모자라 2022년 4월 25일부터 새로 봉안하지 않습니다.' },
+  { n: '용미리 추모의집', a: ['용미리 추모의 집'], o: '용미리건물식추모의집', re: /용미리 추모/, x: '2022년 4월', own: ['서울|'], u: 'https://www.sisul.or.kr/open_content/memorial/use/cinerary.jsp', s: '자리가 모자라 2022년 4월 25일부터 새로 봉안하지 않습니다.' },
   { n: '화성 함백산추모공원', a: ['화성 함백산추모공원'], o: '화성함백산추모공원 별빛쉼터', re: /함백산/, u: 'https://hbm.hu.or.kr/hambaeksan/www/10/1003/100302.jsp', f: [['봉안당', 5e5, 1e6, 15]],
     r: { in: SEVEN, won: 5e5, fam: { won: 1e6 }, who: '7개 시 주민·배우자만', say: '화성·부천·안산·안양·시흥·광명·군포에 6개월 이상 이어서 주민등록이 있던 분은 주민 요금입니다. 그 밖에는 이 7개 시 주민의 배우자만 다른 지역 요금으로 모십니다.' } },
   { n: '화성시추모공원', a: ['화성시추모공원'], o: '화성시추모공원 봉안당', re: /화성시 ?추모/, u: 'https://www.hu.or.kr/www/M040000/M040500/M0405003/M04050031.jsp', f: [['봉안당', 5e5, 1e6, 15]],
@@ -53,6 +54,8 @@ const NAMED = [
 ];
 // 모실 곳 한 곳의 이름이 아닌 것. 서울추모공원은 화장장이고 나머지는 안내 사이트, 상담 업체, 지역 통칭이다
 export const SKIP = ['서울추모공원', 'e하늘 장사정보시스템', '일산추모공원상담센타', '스카이수목장,납골당,추모공원', '용인수목장림', '일산수목장', '고양시수목장', '양주수목장'];
+// 붙여 넣은 답에서만 쓰는 다른 이름
+const NICK = { '갈월사 갈월공원': ['갈월공원'], '강화파라다이스 추모원': ['강화파라다이스', '파라다이스추모원'], '낙원추모공원 에데나': ['낙원추모공원', '에데나'], '하남시 마루공원': ['하남마루공원'], 유토피아추모관: ['유토피아추모공원'], '분당추모공원 휴': ['분당추모공원'], '용인공원 아너스톤': ['아너스톤'] };
 const RANK = { asOf: '2026-12-27', weeks: 9 }; // 국립하늘숲추모원이 수목장 질문 추천 점수 1위인 것을 본 주와 이어 온 주 수. 점수는 API에 없어 GenRank.com 화면에서 세었다. 새 주가 나오면 화면을 보고 고친다. 고치기 전에는 '그 주 1위였던'으로 적힌다
 
 const tidy = s => s.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\(\s*\[?[\w.-]+\.\w+\]?\s*\)|\[[\d, ]+\]|https?:\S+/g, '').replace(/\*\*|__|`/g, '').replace(/^[\s\-*#>|\d.]+|[\s|]+$/g, '').replace(/\s*\|\s*/g, ', ').replace(/\\/g, '').replace(/\s+/g, ' ').trim();
@@ -95,18 +98,19 @@ export function graves(fires) {
   const z = new TextDecoder('euc-kr').decode(fs.readFileSync(new URL(fs.readdirSync(dir).find(f => f.startsWith('3.')), dir))).split(/\r?\n/).slice(1).filter(Boolean).map(l => l.match(/("(?:[^"]|"")*"|[^,]*)(,|$)/g).map(v => v.replace(/,$/, '').replace(/^"|"$/g, '').replace(/\s+/g, ' ').trim()));
   const every = fs.readdirSync(new URL('memorial/', D)).sort().map(f => f.slice(0, 10)), weeks = every.slice(-4), read = w => J(`memorial/${w}.json`).results.flatMap(q => q.responses.map(a => ({ w, slug: q.question.slug, q: q.question, ai: AI(a.model_id), t: a.response_text || '', e: a.entities || [], c: a.citations || [] }))), ans = weeks.flatMap(read), last = weeks.at(-1);
   const dot = w => `${+w.slice(5, 7)}월 ${+w.slice(8)}일`, find = o => o && rest.find(r => r[3] === o);
+  const weeksOf = ['care-funeral-best-eco-burial-2', 'care-funeral-best-general-2']; // 수목장, 봉안당 질문. cq는 질문마다 꼽은 답 수
   const ai = NAMED.map(p => {
     const on = ans.filter(a => a.e.some(e => p.a.includes(e.name))), at = on.at(-1)?.e.find(e => p.a.includes(e.name)), r = find(p.o); if (p.o && !r) console.error('공식 목록에 없는 이름', p.o);
     // 요금표에 개인 한 분 값으로 오른 가장 낮은 값(사설)
     const m = r?.[7] === '사설' ? z.filter(x => x[2] === r[3] && /개인단|수목장|잔디장/.test(x[3]) && +x[6] >= 3e5 && !/관리|연장|감면|추가|석물|비석|부부|가족|할인|수급|유공/.test(x[4] + x[5])).map(x => +x[6]) : [];
     const q = [...Map.groupBy(on, a => a.ai)].map(([who, l]) => { const a = l.at(-1), s = tidy(about(a.t, p.re).map(tidy).filter(s => s.length > 12).slice(0, 2).join(' ')); return s.length > 24 && [who, dot(a.w) + ' 주', s.length > 170 ? s.slice(0, 168).replace(/\s\S*$/, '') + '…' : s]; }).filter(Boolean);
-    return { ...p, k: 'a' + crypto.createHash('sha1').update(p.n).digest('hex').slice(0, 6), c: on.length, on, w: on.at(-1)?.w, e: at && `${G}/e/${encodeURIComponent(at.slug)}`, g: r ? `${r[1].startsWith('전남광주') && /구$/.test(r[2]) ? '광주' : sido(r[1])} ${r[2] === r[1] ? '' : r[2].split(' ')[0]}`.trim() : '위치는 전화로', t: r?.[5] || '', o: p.r || p.x ? 1 : 0, d: p.u && (p.r || p.x) ? DAY : '', u: p.u || '', m: m.length ? Math.min(...m) : 0, q };
+    return { ...p, cq: weeksOf.map(s => on.filter(a => a.slug === s).length), k: 'a' + crypto.createHash('sha1').update(p.n).digest('hex').slice(0, 6), c: on.length, on, w: on.at(-1)?.w, e: at && `${G}/e/${encodeURIComponent(at.slug)}`, g: r ? `${r[1].startsWith('전남광주') && /구$/.test(r[2]) ? '광주' : sido(r[1])} ${r[2] === r[1] ? '' : r[2].split(' ')[0]}`.trim() : '위치는 전화로', t: r?.[5] || '', o: p.r || p.x ? 1 : 0, d: p.u && (p.r || p.x) ? DAY : '', u: p.u || '', m: m.length ? Math.min(...m) : 0, q };
   }).filter(p => p.c).sort((a, b) => b.o - a.o || b.c - a.c || a.n.localeCompare(b.n, 'ko'));
   // collect.mjs가 공식 공지를 다시 열어 보고, 만장이라는 글이 사라졌으면 판정을 거둔다
   const gone = fs.existsSync(new URL('notice.json', D)) ? J('notice.json') : {}; for (const p of ai) if (p.x && gone[p.n] === false) p.chg = 1;
   const known = new Set([...SKIP, ...NAMED.flatMap(p => p.a)]), stray = [...new Map(ans.flatMap(a => a.e).filter(e => !known.has(e.name)).map(e => [e.name, e])).values()];
   // 새 주에 처음 보는 이름이 나오면 전화로 확인할 칸으로 넣는다. 공식 목록과 잇는 것은 사람이 한다
-  for (const e of stray) { const on = ans.filter(a => a.e.some(x => x.name === e.name)); ai.push({ k: 'a' + crypto.createHash('sha1').update(e.name).digest('hex').slice(0, 6), n: e.name, a: [e.name], re: /(?!)/, c: on.length, on, w: on.at(-1).w, e: `${G}/e/${encodeURIComponent(e.slug)}`, g: '위치는 전화로', t: '', o: 0, d: '', u: '', m: 0, q: [], new: 1 }); }
+  for (const e of stray) { const on = ans.filter(a => a.e.some(x => x.name === e.name)); ai.push({ cq: weeksOf.map(s => on.filter(a => a.slug === s).length), k: 'a' + crypto.createHash('sha1').update(e.name).digest('hex').slice(0, 6), n: e.name, a: [e.name], re: /(?!)/, c: on.length, on, w: on.at(-1).w, e: `${G}/e/${encodeURIComponent(e.slug)}`, g: '위치는 전화로', t: '', o: 0, d: '', u: '', m: 0, q: [], new: 1 }); }
   const taken = new Set(NAMED.filter(p => p.r || p.x).map(p => park(p.o).replace(/\s/g, ''))), pub = parks(rest, z).filter(p => !taken.has(p.n.replace(/\s/g, '')));
   // 용미리 수목장은 만장이지만 잔디장은 받는다. 같은 묘지라 AI가 꼽지 않은 곳으로 따로 적는다
   const lawn = find('용미리 제1묘지 자연장지'); pub.push({ k: 'pyongmi', n: '용미리 1묘지 잔디장', g: '서울', in: SEOUL, t: lawn?.[5] || '', f: [['잔디장', 5e5, 0, 40]], u: 'https://www.sisul.or.kr/open_content/memorial/use/nature.jsp', d: DAY });
@@ -119,13 +123,15 @@ export function graves(fires) {
   // 국립하늘숲추모원이 나온 답: 주마다 [주, 답 수, 만장이라고 말한 답 수]. 그 답들이 붙인 근거 주소는 collect.mjs가 열어 본 결과(cites.json)와 맞댄다
   const mine = pairs.filter(x => x.p === top), ledger = weeks.map(w => [w, mine.filter(x => x.a.w === w).length, mine.filter(x => x.a.w === w && x.ok).length]), next = new Date(Date.parse(last) + 7 * 864e5).toISOString().slice(0, 10);
   const seen = fs.existsSync(new URL('cites.json', D)) ? J('cites.json') : {}, refs = mine.flatMap(x => x.a.c.map(c => ({ ...c, on: seen[c.url] || {}, x }))), isNotice = u => /^https?:\/\/sky\.fowi\.or\.kr\/.*board/.test(u), press = refs.filter(c => c.on.full && !isNotice(c.url));
-  const cite = refs.length && refs.every(c => c.url in seen) ? { n: refs.length, intro: refs.filter(c => c.on.sky && !isNotice(c.url)).length, notice: refs.filter(c => isNotice(c.url)).length, shut: refs.filter(c => !c.on.ok).length, press: press.filter(c => !c.x.ok).map(c => [c.url, c.title, c.x.a.ai, c.x.a.w]) } : null;
-  const stat = { weeks, last, ask, total: ans.length, places: ai.length, checked: ai.filter(p => p.d && !p.r?.any).length, pub: ai.filter(p => p.o).length, limited: hit.size, told: yes.size, nowAll: ans.filter(a => a.w === last).length, nowLimited: now(hit), nowTold: now(yes), sky: top?.c || 0, skyTold: pairs.filter(x => x.p === top && x.ok).length, rank: RANK, first: first.map(p => p.n), firstFull: first.filter(p => p.x).map(p => p.n), since, ledger, next, cite };
+  const own = c => /(^|\.)genrank\.com$/.test(new URL(c.url).hostname), cite = refs.length && refs.every(c => c.url in seen) ? { n: refs.length, uniq: new Set(refs.map(c => c.url)).size, self: refs.filter(own).length, intro: refs.filter(c => c.on.sky && !isNotice(c.url)).length, notice: refs.filter(c => isNotice(c.url)).length, shut: refs.filter(c => !c.on.ok && !own(c)).length, press: press.filter(c => !c.x.ok).map(c => [c.url, c.title, c.x.a.ai, c.x.a.w]) } : null;
+  const stat = { weeks, last, ask, total: ans.length, places: ai.length, checked: ai.filter(p => p.d && !p.r?.any).length, pub: ai.filter(p => p.o).length, limited: hit.size, told: yes.size, nowAll: ans.filter(a => a.w === last).length, nowLimited: now(hit), nowTold: now(yes), sky: top?.c || 0, skyTold: pairs.filter(x => x.p === top && x.ok).length, rank: RANK, warn: ans.filter(a => !mine.some(x => x.a === a) && told(a.t, top)).map(a => [a.ai, a.w, a.slug]), first: first.map(p => p.n), firstFull: first.filter(p => p.x).map(p => p.n), since, ledger, next, cite };
   stat.byWeek = weeks.map(w => [w, ans.filter(a => a.w === w).length, [...hit].filter(a => a.w === w).length, [...yes].filter(a => a.w === w).length]);
   const fire = fires.map(f => [...f, PYRE.find(([re]) => re.test(f[2]))?.[1] || [METRO.includes(f[0]) ? f[0] + '|' : f[0] === '제주' ? '제주|' : f[0].startsWith('전남광주') && /구$/.test(f[1]) ? '광주|' : `${sido(f[0])}|${f[1].split(' ')[0]}`]].with(0, f[0].startsWith('전남광주') ? (/구$/.test(f[1]) ? '광주' : '전남') : f[0]));
   // 고를 수 있는 주소
   const units = [...new Set([...J('funeral/funeral-list.json').slice(1), ...rest.map(r => [r[1], r[2]])].filter(r => r[0] && r[1]).map(r => { const a = r[0].startsWith('전남광주') && /구$/.test(r[1]) ? '광주' : sido(r[0]), b = r[1].split(' ')[0]; return /^전남광주/.test(b) ? '' : `${a}|${b === r[0] ? '' : b}`; }).concat([...METRO, '광주', '제주'].map(a => a + '|'), SEVEN, ['경기|과천시']))].filter(Boolean).filter(u => u !== '세종|세종특별자치시').sort((a, b) => a.localeCompare(b, 'ko'));
-  const thin = p => { const { a, o, on, re, new: _, ...x } = p; return { ...x, o: p.o }; };
+  const thin = p => { const { a, o, on, re, new: _, ...x } = p; return { ...x, o: p.o, al: [...new Set([p.n, ...a, ...(NICK[p.n] || [])].map(n => plain(n.replace(/\(.*?\)/g, ''))))].filter(n => n.length > 2 && n !== '서울시립승화원') }; };
+  // 붙여 넣기의 예시: 국립하늘숲추모원을 꼽은 답 가운데 가장 최근 ChatGPT의 답(없으면 가장 최근 답)
+  const egs = mine.map(x => x.a), eg = egs.findLast(a => a.ai === 'ChatGPT') || egs.at(-1), ex = eg && { ai: eg.ai, w: eg.w, t: eg.t.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\(\s*[\w.-]+\.\w+\s*\)|https?:\S+|\*\*/g, '').trim() };
   const quote = (t, p) => { const s = tidy(about(t, p.re).map(tidy).join(' ')); return s.length > 300 ? s.slice(0, 298).replace(/\s\S*$/, '') + '…' : s; };
-  return { quote, data: { ai: ai.map(thin), pub, fires: fire, units, stat }, ai, ans, pairs, stat, stray };
+  return { quote, data: { ai: ai.map(thin), pub, fires: fire, units, ex, stat }, ai, ans, pairs, stat, stray };
 }

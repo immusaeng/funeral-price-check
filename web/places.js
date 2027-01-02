@@ -1,12 +1,14 @@
 // 첫 화면(모실 곳): 고인 주소를 바꾸면 안치단 벽, 요금, 가까운 공설이 함께 바뀐다. 규칙은 places.mjs에 있다
 // 고른 주소와 전화할 곳은 이 브라우저와 가족에게 보내는 주소(#)에만 남는다. 서버로 보내지 않는다
-import { verdict, count, names, tally, cell, band, pyre, sheet, list, calls, text, where, callNow, memo } from './places.mjs';
+import { verdict, count, names, tally, cell, band, pyre, sheet, list, calls, text, where, callNow, memo, towns, judge } from './places.mjs';
 import { esc, day, josa } from './compare.mjs';
 const $ = id => document.getElementById(id), get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 const st = { h: $('addr').value, f: '', g: {}, s: '' }, url = new URL(location.href), box = $('sheet');
 const ready = fetch('places.json', { signal: AbortSignal.timeout?.(15000) }).then(r => { if (!r.ok) throw Error(r.status); return r.json(); });
 ready.catch(() => { $('spot').innerHTML = '모실 곳 자료를 불러오지 못해 주소를 바꿀 수 없습니다. <button type="button" onclick="location.reload()">다시 불러오기</button>'; });
-let d, on;
+let d, on, answer = '', tell = '';
+// 붙여 넣은 답은 이 화면에만 있다. 저장하지도 보내지도 않는다
+function read() { const r = judge(d, answer, st.h, st.f); tell = r.text; $('read').innerHTML = r.html; }
 
 const clean = (s, n = 12) => String(s || '').replace(/[.,~]/g, ' ').trim().replace(/\s+/g, ' ').slice(0, n);
 const hash = () => { const p = new URLSearchParams(), g = Object.entries(st.g); if (g.length) p.set('g', g.map(([k, v]) => [k, clean(v[0]), clean(v[1]), clean(v[2], 40)].join('.').replace(/\.+$/, '')).join('~')); if (st.s) p.set('s', st.s); return p.size ? '#' + p : ''; };
@@ -16,7 +18,8 @@ const states = (h, f) => Object.fromEntries(d.ai.map(p => [p.k, verdict(p, h, f)
 function draw(move) {
   const go = () => {
     $('count').innerHTML = count(d, st.h, st.f); $('names').textContent = names(d, st.h, st.f); $('callnow').innerHTML = callNow(d, st.h, st.f);
-    $('cells').innerHTML = d.ai.map(p => cell(p, st.h, st.f)).join(''); $('tally').innerHTML = tally(d, st.h, st.f);
+    $('cells').innerHTML = d.ai.map(p => cell(d, p, st.h, st.f)).join(''); $('tally').innerHTML = tally(d, st.h, st.f);
+    spot(); $('towns').innerHTML = towns(d, st.h.split('|')[0], st.h); if (answer) read();
     $('fires').innerHTML = pyre(d, st.h); $('others').innerHTML = band(d, st.h);
     $('addr').value = st.h; $('fam').value = st.f;
     for (const b of document.querySelectorAll('[data-home]')) b.setAttribute('aria-pressed', b.dataset.home === st.h);
@@ -24,6 +27,8 @@ function draw(move) {
   };
   if (move && document.startViewTransition && !matchMedia('(prefers-reduced-motion:reduce)').matches) document.startViewTransition(go).ready.catch(() => {}); else go();
 }
+// 지도의 색은 주소마다 정해져 있어 build.mjs가 그려 둔 것을 그대로 두고 고른 곳 표시만 옮긴다
+function spot() { const a = st.h.split('|')[0]; document.querySelector('#atlas .me')?.classList.remove('me'); for (const b of document.querySelectorAll('[data-do]')) b.setAttribute('aria-pressed', b.dataset.do === a); document.querySelectorAll(`[data-do="${a}"] i`)[d.units.filter(u => u.split('|')[0] === a).indexOf(st.h)]?.classList.add('me'); }
 function duty() {
   const l = list(d, st), p = [...d.ai, ...d.pub].find(p => p.k === st.s); $('calls').innerHTML = l; $('calls-none').hidden = !!l; $('share').hidden = !l;
   $('site').hidden = !p; if (p) { let last = ''; try { last = localStorage.getItem('last') || ''; } catch {} const ok = /[#&]f=/.test(last); $('site').innerHTML = `<b>장지: ${esc(p.n)}</b> ${ok ? '빈소도 정하셨습니다.' : '빈소까지 정하면 안내 글에 함께 들어갑니다.'} <a class="go" href="binso.html${ok ? esc(last) + '&to=1' : ''}">${ok ? '가족·지인에게 안내 보내기' : '빈소 정하러 가기'}</a>`; }
@@ -39,6 +44,10 @@ document.addEventListener('click', async e => {
   if (t.home) { await ready; return pick(t.home); }
   if (t.open) { await ready; return show(t.open); }
   if ('x' in t) return box.close();
+  if (t.do) { await ready; for (const x of document.querySelectorAll('[data-do]')) x.setAttribute('aria-pressed', x === b); $('towns').innerHTML = towns(d, t.do, st.h); return; }
+  if (t.go) { await ready; pick(t.go); return scrollTo({ top: 0, behavior: 'smooth' }); }
+  if (b.id === 'try' || b.id === 'check') { await ready; if (b.id === 'try') $('answer').value = d.ex.t; $('egof').hidden = b.id !== 'try' && $('answer').value !== d.ex.t; answer = $('answer').value.slice(0, 20000); read(); return $('read').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  if ('tell' in t) return give(b, tell, '');
   if (b.id === 'all') { $('cells').classList.add('open'); b.hidden = true; return; }
   if (b.id === 'here') return here();
   if (b.id === 'share') return send(b);

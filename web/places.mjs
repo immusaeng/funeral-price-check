@@ -18,7 +18,7 @@ export function verdict(p, home, fam) {
   if (!p.o && !p.t) return { s: 'none', a: '공식 목록에서 찾지 못함', b: '계약 전에 확인' };
   if (!p.o) return { s: 'pri', a: '값과 자리는 전화로', b: p.m ? `등록 가격 ${won(p.m)}부터` : '' };
   // 공식 누리집에서 사는 곳 조건을 확인하지 못한 곳(국립기억의숲, 영광군)은 되는 곳으로 세지 않는다
-  if (!r || r.any || !p.u) return { s: 'ask', a: '전화로 확인', b: r ? won(r.any || r.won) + '부터' : '' };
+  if (!r || r.any || !p.u) return { s: 'ask', a: '전화로 확인', b: r?.any ? '사는 곳 조건 안내 없음' : r ? won(r.won) + '부터' : '' };
   if (covers(r.in, home)) return { s: 'in', a: '이 주소로 됨', b: cost };
   if (covers(r.alt?.in, home)) return { s: 'out', a: `이웃 시라 됨, 요금 ${times(r.won, r.alt.won)}`, b: won(r.alt.won) };
   if (r.fam && covers(r.in, fam)) return { s: 'out', a: `가족 주소로 됨${r.fam.won ? `, 요금 ${times(r.won, r.fam.won)}` : ''}`, b: r.fam.won ? won(r.fam.won) : '요금은 전화로' };
@@ -46,11 +46,13 @@ export const instead = (d, p, home, fam) => able(d, home, fam).filter(x => x !==
 const H = (a, b) => `${a}${b ? ` <i>${b}</i>` : ''}`;
 // 좁은 칸에서는 이름의 낱말 사이에서 줄을 바꾼다
 const soft = n => esc(n).replace(/(?<=[가-힣]{3})(추모|수목장|메모리얼)|(?<=시립)(승화원)|(?<=시)(모란)/, '<wbr>$&');
-export const cell = (p, home, fam) => { const v = verdict(p, home, fam); return `<li class="${v.s}" data-k="${p.k}"><button type="button" data-open="${p.k}"><b>${soft(p.n)}</b><span class="tag">${H(v.a, esc(v.b))}${v.s === 'full' ? ` <em>꼽은 답 ${p.c}개 중 만장이라고 말한 답 ${p.y}개</em>` : ''}</span></button><a href="${esc(p.e)}" aria-label="${esc(p.n)}, GenRank.com 기록. AI 답 ${p.c}개, 마지막으로 꼽힌 ${day(p.w)} 주"><u>GenRank.com</u> 4주 답 ${p.c}개<br>최근 ${md(p.w)} 주</a></li>`; };
+export const cell = (d, p, home, fam) => { const v = verdict(p, home, fam); return `<li class="${v.s}" data-k="${p.k}"><button type="button" data-open="${p.k}"><b>${soft(p.n)}</b><span class="tag">${H(v.a, esc(v.b))}${v.s === 'full' ? ` <em>꼽은 답 ${p.c}개 중 만장이라고 말한 답 ${p.y}개</em>` : ''}</span></button><a href="${esc(p.e)}" aria-label="${esc(p.n)}, GenRank.com 기록. 최근 4주 답 ${share(d, p)}, 마지막으로 꼽힌 ${day(p.w)} 주"><u>GenRank.com</u> 4주 답 ${share(d, p)}<br>최근 ${md(p.w)} 주</a></li>`; };
 export const tally = (d, home, fam) => { const n = Object.groupBy(d.ai, p => verdict(p, home, fam).s), c = k => n[k]?.length || 0; return `AI가 권한 ${d.ai.length}곳을 이 주소로 나누면 모실 수 있는 공설 <b>${c('in') + c('out')}곳</b>, 자리 없음 ${c('full')}곳, 이 주소로 안 되는 공설 ${c('no')}곳, 전화로 확인할 공설 ${c('ask')}곳, 사설 ${c('pri')}곳, 공식 목록에서 찾지 못한 이름 ${c('none')}곳입니다.`; };
 // 큰 글씨: AI가 권한 곳 가운데 만장이 아니고 이 주소로 자격이 되는 공설. 사설은 자리를 확인할 자료가 없어 세지 않는다
 export const fit = (d, home, fam) => d.ai.filter(p => p.o && open(verdict(p, home, fam).s));
-export const count = (d, home, fam) => `<span>AI가 권한 ${d.ai.length}곳 중 이 주소로<br>새로 모실 수 있는 곳</span> <strong>${fit(d, home, fam).length}곳</strong>`;
+export const count = (d, home, fam) => `<span>AI가 권한 ${d.ai.length}곳 중 이 주소로</span><strong>공설 ${fit(d, home, fam).length}곳<small>자격 됨, 자리는 전화로</small></strong><strong>사설 ${d.ai.filter(p => verdict(p, home, fam).s === 'pri').length}곳<small>자리는 전화로</small></strong>`;
+// 4주 답: 한 질문에서만 꼽혔으면 24개, 두 질문에서 꼽혔으면 48개 가운데
+export const share = (d, p) => { const l = d.stat.ask.filter((_, i) => p.cq[i]); return `${p.c}/${l.reduce((n, q) => n + q.n, 0)}`; };
 // 먼저 전화할 한 곳: AI가 권한 곳 가운데 되는 곳 → AI가 꼽지 않았지만 이 주소로 되는 공설 → 요금을 더 내면 될 수 있는 가까운 공설
 export const firstCall = (d, home, fam) => { const o = others(d.pub, home), l = fit(d, home, fam).filter(p => p.t).sort((a, b) => near(b.g, home) - near(a.g, home)); return l[0] ? [l[0], 0] : o.mine.find(p => p.t) ? [o.mine.find(p => p.t), 1] : [o.rest.find(p => p.t), 2]; };
 export const callNow = (d, home, fam) => { const [p] = firstCall(d, home, fam); return p ? `<a class="tel" href="tel:${dial(p.t)}">${esc(p.n)}에 전화</a><button type="button" class="ln" data-open="${p.k}">물을 말 보기</button>` : ''; };
@@ -58,7 +60,7 @@ export const callNow = (d, home, fam) => { const [p] = firstCall(d, home, fam); 
 export const asks = (p, home, fam) => [p.x ? '새로 모실 자리는 없는 것으로 압니다. 이미 모신 가족 곁에는 더 모실 수 있나요?' : `돌아가신 분 주소가 ${where(home)}입니다${fam ? `. 가족은 ${where(fam)}에 삽니다` : ''}. 새로 모실 수 있나요?`, ...(p.x ? [] : ['오늘 남은 자리가 있나요? 예약도 되나요?', '관리비까지 모두 얼마이고, 몇 년 동안인가요?', '어떤 서류를 가져가면 되나요?'])];
 // 통화한 뒤 가족에게 보낼 한 줄
 export const memo = (p, g) => `${p.n}에 전화했어요. ${[g[1] && g[1] + '.', g[2] && g[2].replace(/[.\s]*$/, '.')].filter(Boolean).join(' ') || '들은 말은 아직 적지 않았어요.'}${p.t ? ' ' + p.t : ''}`;
-export const names = (d, home, fam) => { const l = fit(d, home, fam), [p, k] = firstCall(d, home, fam); return l.length ? `${l.map(p => p.n).join(', ')}. 오늘 자리는 전화로 물어보세요.` : k === 1 ? `AI가 꼽지 않은 ${josa(p.n, '은/는')} 이 주소에 주민 요금을 받습니다. 오늘 자리는 전화로 물어보세요.` : p ? `가까운 ${josa(p.n, '은/는')} 다른 지역 요금을 정해 두었습니다. 이 주소로 되는지 전화로 물어보세요.` : ''; };
+export const names = (d, home, fam) => { const l = fit(d, home, fam), [p, k] = firstCall(d, home, fam); return l.length === 1 ? '' : l.length ? l.map(p => p.n).join(', ') : k === 1 ? `AI가 꼽지 않은 ${josa(p.n, '은/는')} 이 주소에 주민 요금을 받습니다. 오늘 자리는 전화로 물어보세요.` : p ? `가까운 ${josa(p.n, '은/는')} 다른 지역 요금을 정해 두었습니다. 이 주소로 되는지 전화로 물어보세요.` : ''; };
 // 요금 줄: [종류, 관내, 관외, 기간]
 export const fee = f => `<tr><td>${esc(f[0])}${f[3] ? ` <small>${f[3]}년</small>` : ''}</td><td>${f[1] ? won(f[1]) : '전화로'}</td><td>${f[2] ? won(f[2]) : '없음'}</td></tr>`;
 export const fees = l => l.length ? `<table class="fires"><tr><th>사용료</th><th>그 지역 주민</th><th>다른 지역</th></tr>${l.map(fee).join('')}</table>` : '';
@@ -86,9 +88,42 @@ ${r?.say ? `<p>${esc(r.say)}</p>` : ''}${p.s ? `<p>${esc(p.s)}</p>` : ''}${fees(
 <p><input class="note" maxlength="40" aria-label="들은 말 적기" placeholder="들은 말 적기: 32만 원, 서류 두 가지" value="${esc(g[2] || '')}"></p>
 ${g[1] || g[2] ? `<p class="heard">${esc(memo(p, g))}</p><p><button type="button" class="pick" data-line>이 한 줄 가족에게 보내기</button></p>` : ''}
 <p><button type="button" class="pick" data-site aria-pressed="${st.s === p.k}">${st.s === p.k ? '장지로 정한 곳. 누르면 취소' : '장지로 정하기'}</button></p>
-${ai ? `<h3>AI가 한 말</h3>${p.q.map(([who, w, t]) => `<blockquote><p>${esc(t)}</p><cite>${esc(who)}, ${esc(w)} 측정</cite></blockquote>`).join('') || '<p class="sub">이름만 꼽고 따로 한 말은 없습니다.</p>'}<p class="more"><a href="${esc(p.e)}">GenRank.com에서 이곳 보기</a> <a href="p/${p.k}.html">이곳만 따로 보기</a> <small>${day(d.stat.last)} 주까지 최근 4주 답 ${p.c}개, 마지막으로 꼽힌 ${day(p.w)} 주</small></p>` : '<p class="sub">최근 네 주 AI 답에 없던 곳입니다. 출처는 보건복지부 자료입니다.</p>'}`;
+${ai ? `<h3>AI가 한 말</h3>${p.q.map(([who, w, t]) => `<blockquote><p>${esc(t)}</p><cite>${esc(who)}, ${esc(w)} 측정</cite></blockquote>`).join('') || '<p class="sub">이름만 꼽고 따로 한 말은 없습니다.</p>'}<p class="more"><a href="${esc(p.e)}">GenRank.com에서 이곳 보기</a> <a href="p/${p.k}.html">이곳만 따로 보기</a> <small>${day(d.stat.last)} 주까지 최근 4주 답 ${share(d, p)}, 마지막으로 꼽힌 ${day(p.w)} 주</small></p>` : '<p class="sub">최근 네 주 AI 답에 없던 곳입니다. 출처는 보건복지부 자료입니다.</p>'}`;
 }
 // 전화할 곳 목록. 가족에게 보내는 글과 같은 내용이다
 export const calls = (d, st) => { const all = [...d.ai, ...d.pub]; return Object.entries(st.g).map(([k, g]) => [all.find(p => p.k === k), g]).filter(x => x[0]); };
 export const list = (d, st) => calls(d, st).map(([p, [who, ans, note]]) => `<li><button type="button" data-open="${p.k}"><b>${esc(p.n)}</b><span>${st.s === p.k ? '장지로 정한 곳. ' : ''}${who ? esc(who) + ' 님이 맡음' : '맡을 사람 없음'}${ans ? `, ${esc(ans)}` : ''}${note ? `. ${esc(note)}` : ''}</span></button>${p.t ? `<a href="tel:${dial(p.t)}">${esc(p.t)}</a>` : ''}</li>`).join('');
 export const text = (d, st) => [`모실 곳을 나눠 전화해요. 고인이 사시던 곳: ${where(st.h)}`, ...calls(d, st).map(([p, [who, ans, note]]) => `${who ? who + ': ' : ''}${p.n} ${p.t || ''}${ans || note ? ` (${[ans, note].filter(Boolean).join(', ')})` : ''}`.trim())].join('\n');
+
+
+// 전국 지도: 고를 수 있는 주소마다 in 모실 수 있는 공설이 있음 | full 권한 공설이 모두 만장 | near AI가 꼽지 않은 공설이 주민 요금을 받음 | far 가까운 다른 지역 공설뿐
+export const KEY = { in: 'AI가 권한 공설에 모실 수 있음', full: 'AI가 권한 공설이 모두 만장', near: 'AI가 꼽지 않은 공설에 주민 요금', far: '가까운 다른 지역 공설뿐' };
+export const spotOf = (d, u) => fit(d, u, '').length ? 'in' : d.ai.some(p => p.x && covers(p.own, u)) ? 'full' : others(d.pub, u).mine.length ? 'near' : 'far';
+// 시도 열일곱 개를 땅 모양대로 놓는 자리 [줄, 칸]
+const SEAT = { 인천: [1, 1], 서울: [1, 2], 경기: [1, 3], 강원: [1, 4], 충남: [2, 1], 세종: [2, 2], 충북: [2, 3], 경북: [2, 4], 전북: [3, 1], 대전: [3, 2], 대구: [3, 3], 울산: [3, 4], 전남: [4, 1], 광주: [4, 2], 경남: [4, 3], 부산: [4, 4], 제주: [5, 1] };
+export const atlas = (d, home) => { const by = Object.groupBy(d.units, u => u.split('|')[0]), me = home.split('|')[0];
+  return Object.entries(SEAT).map(([a, [r, c]]) => { const l = by[a], n = l.filter(u => spotOf(d, u) === 'in').length; return `<button type="button" data-do="${a}" aria-pressed="${a === me}" style="grid-area:${r}/${c}" aria-label="${a}, 주소 ${l.length}곳 중 ${n}곳에서 됨"><b>${a}</b><span>${l.map(u => `<i class="${spotOf(d, u)}${u === home ? ' me' : ''}"></i>`).join('')}</span></button>`; }).join(''); };
+export const towns = (d, a, home) => { const l = d.units.filter(u => u.split('|')[0] === a), by = Object.groupBy(l, u => spotOf(d, u)); return `<h3>${a} ${l.length}곳</h3>` + Object.keys(KEY).filter(k => by[k]).map(k => `<p class="towns"><span><i class="${k}"></i>${KEY[k]} ${by[k].length}곳</span>${by[k].map(u => `<button type="button" data-go="${u}" aria-pressed="${u === home}">${esc(u.split('|')[1] || (l.length > 1 ? a + ' 전체' : a))}</button>`).join('')}</p>`).join(''); };
+
+// 내가 받은 AI 답 읽기: 글에서 아는 이름을 찾고, 그 이름부터 다음 이름까지를 그곳을 두고 한 말로 본다. 모두 이 휴대폰 안에서만 한다
+export const plain = s => s.replace(/[\s*_`'"“”‘’·]/g, '');
+const SAID = { full: /만장(?! ?(여부|인지|일|이 아|은 아|되기|될))|(신규|새로)[^.]{0,10}(안치|봉안|계약|모시)[^.]{0,12}(어렵|불가|못|중단|종료|마감|않)|(빈 ?)?자리가? ?(없(습|어|다|음)|다 찼)/, local: /관내|관외|거주|주민|시민|자격/ };
+export function readAnswer(d, txt) {
+  const at = [], s = [...txt].map((c, i) => [c, i]).filter(([c]) => plain(c)), flat = s.map(x => x[0]).join(''), used = [];
+  const city = p => p.g.split(' ').at(-1).replace(/(?<=..)[시군구]$/, ''), all = [...d.ai.flatMap(p => p.al.map(n => [n, p])), ...d.pub.map(p => [plain(p.n), p]).filter(([n, p]) => n.length > 4 && flat.includes(city(p)))].sort((a, b) => b[0].length - a[0].length);
+  for (const [n, p] of all) for (let i = flat.indexOf(n); i >= 0; i = flat.indexOf(n, i + 1)) { if (used.some(([a, b]) => i < b && i + n.length > a)) continue; used.push([i, i + n.length]); at.push([i, p]); }
+  // 이름처럼 생겼는데 자료에 없는 것. '시립 추모공원'처럼 두루 부르는 말은 뺀다
+  const rest = [...flat].map((c, i) => used.some(([a, b]) => i >= a && i < b) ? ' ' : c).join(''), odd = new Map();
+  for (const m of txt.matchAll(/[가-힣]{2,}(?:추모공원|추모원|추모관|추모의집|메모리얼파크|공원묘원|수목장)(?![가-힣])/g)) { const n = plain(m[0]); if (!/[시군구]수목장$|^신규/.test(n) && !d.units.some(u => u.split('|')[1]?.replace(/[시군구]$/, '') === n.replace('수목장', '')) && !/^(스카이|일산)수목장$/.test(n) && !/^(공설|사설|시립|국립|민간|서울시립|가까운|일반|종합|대표|인근|서울|수도권|추천|자연)?(추모|수목|메모)|서울추모공원|(형|식|는|은|의|한|된)수목장$/.test(n) && rest.includes(n)) odd.set(n, n); }
+  at.sort((a, b) => a[0] - b[0]);
+  const got = new Map(); at.forEach(([i, p], j) => { const end = at.slice(j + 1).find(x => x[1] !== p)?.[0] ?? s.length; got.set(p, (got.get(p) || '') + ' ' + txt.slice(s[i][1], s[end]?.[1] ?? txt.length)); });
+  const line = (t, re) => t.split(/\n|(?<=[.!?])\s/).find(x => re.test(x))?.replace(/[#*|]/g, '').replace(/\s+/g, ' ').trim().slice(0, 90) || '';
+  return { odd: [...odd.keys()], list: [...got].map(([p, t]) => ({ p, full: line(t, SAID.full), local: line(t, SAID.local) })) };
+}
+export function judge(d, txt, home, fam) {
+  const { list, odd } = readAnswer(d, txt); if (!list.length && !odd.length) return { html: '<p>아는 봉안당이나 수목장 이름을 찾지 못했습니다. AI가 답한 글을 이름까지 그대로 붙여 넣어 주세요.</p>', text: '' };
+  const v = list.map(x => ({ ...x, v: d.ai.includes(x.p) ? verdict(x.p, home, fam) : covers(x.p.in, home) ? { s: 'ask', a: '주민 요금을 받는 공설', b: '자리는 전화로' } : { s: 'ask', a: '다른 지역 공설', b: '전화로 확인' } })), full = v.filter(x => x.v.s === 'full'), hid = full.filter(x => !x.full), ok = v.filter(x => open(x.v.s)), next = ok[0]?.p || firstCall(d, home, fam)[0];
+  const n = [`이름이 나온 ${v.length + odd.length}곳 중 ${where(home)} 주소로 되는 공설은 ${ok.length}곳입니다.`, full.length && (hid.length ? `${josa(hid.map(x => x.p.n).join(', '), '은/는')} 새 자리가 없는데, 이 답은 만장이라고 말하지 않았습니다.` : `새 자리가 없는 ${full.length}곳은 이 답이 만장이라고 말했습니다.`)].filter(Boolean);
+  return { html: `<p class="sum">${n.map(esc).join(' ')}</p><ul class="band">${v.map(({ p, v, full, local }) => `<li class="${v.s}"><button type="button" data-open="${p.k}"><b>${esc(p.n)}</b><span>${v.a}${v.b ? ', ' + esc(v.b) : ''}</span>${v.s === 'full' ? `<em>${full ? `이 답이 한 말: “${esc(full)}”` : '이 답은 만장이라고 말하지 않음'}</em>` : v.s === 'no' ? `<em>${local ? `이 답이 한 말: “${esc(local)}”` : '이 답은 사는 곳 조건을 말하지 않음'}</em>` : ''}</button></li>`).join('')}${odd.map(n => `<li class="none"><span><b>${esc(n)}</b><span>우리 자료에 없는 이름, 계약 전에 확인</span></span></li>`).join('')}</ul><p><button type="button" class="go" data-tell>가족에게 이 결과 보내기</button></p>`,
+    text: [`AI가 권한 곳을 ${where(home)} 주소로 확인했어요.`, ...full.map(x => `${x.p.n}: 새 자리 없음(${x.v.b})`), ...v.filter(x => x.v.s === 'no').map(x => `${x.p.n}: 이 주소는 안 됨`), ...ok.map(x => `${x.p.n}: 이 주소로 됨`), next?.t && `먼저 전화할 곳: ${next.n} ${next.t}`].filter(Boolean).join('\n') };
+}
