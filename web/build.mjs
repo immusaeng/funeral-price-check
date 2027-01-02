@@ -395,23 +395,29 @@ const TREE = G + '/q/care-funeral-best-eco-burial-2', HALL = G + '/q/care-funera
 page('index.html', META.home({ n: W.places, pub: W.pub + rest.data.pub.length }),
 `<script>if(/[?&]c=/.test(location.search))location.replace('binso.html'+location.search+location.hash)</script>
 <header class="hero vault">${brand('')}
-<h1>AI가 권한 모실 곳이 지금 새로 모실 수 있는지, 고인 주소로 확인해 드립니다.</h1>
-<p class="first"><a href="binso.html">빈소부터 정해야 한다면 →</a></p>
+<p class="first"><a href="binso.html">빈소 정하기</a></p>
+<h1>AI가 권한 <span>봉안당·수목장,</span> 고인 주소로 확인</h1>
 <div class="addr"><label for="addr">고인이 사시던 곳</label><select id="addr">${opts(HOME, '')}</select><p class="chips">${CHIPS.map(([u, t]) => `<button type="button" data-home="${u}" aria-pressed="${u === HOME}">${t}</button>`).join('')}<button type="button" id="here">내 위치로</button></p></div>
 <p class="sub" id="spot" aria-live="polite">예시로 수원을 넣었습니다. 사시던 곳으로 바꿔 주세요.</p>
 <p class="count" id="count" aria-live="polite">${count(rest.data, HOME, '')}</p>
 <p id="names">${spots(rest.data, HOME, '')}</p>
-${W.sky ? `<p class="fact">AI 수목장 추천 점수 1위${W.streak ? `(${W.streak}주 연속)` : '였던'} 국립하늘숲추모원은 2023년 5월 새로 모실 자리가 다 찼습니다. 이곳이 나온 AI 답 ${W.sky}개 중 이를 알린 답은 ${W.skyTold}개입니다. <span>${link(NOTICE, '공식 공지')} ${link(TREE, 'GenRank.com 질문')} <a href="check.html#places">답 원문</a> <small>${day(W.last)} 주 측정</small></span></p>` : ''}
 </header>
-<section id="wall" class="vault"><h2>AI가 권한 ${W.places}곳</h2><p class="sub">칸을 누르면 사용료와 전화번호, AI가 한 말이 나옵니다.</p>
+<section id="wall" class="vault"><h2 class="sub">칸을 누르면 사용료, 전화번호, AI가 한 말</h2>
 <ul class="cells" id="cells">${rest.data.ai.map(p => cell(p, HOME, '')).join('')}</ul><p class="rest"><button type="button" id="all">나머지 칸 보기</button></p>
+<p class="sub" id="span">답 수는 ${day(W.last)} 주까지 최근 4주에 AI 6개가 한 답에서 셌고, 날짜는 마지막으로 꼽힌 측정 주입니다.</p>
 <p id="tally">${tally(rest.data, HOME, '')}</p>
 <p class="famrow"><label for="fam">자녀나 배우자가 사는 시·군</label><select id="fam">${opts('', '<option value="">고르지 않음</option>')}</select><small>가족이 사는 곳으로도 모시는 공설이 있습니다.</small></p></section>
+<section id="keep2"><h2>부모님 주소를 미리 저장해 두세요</h2><p id="since" hidden></p><p>다시 열면 그사이 자리 상태가 바뀐 곳과 AI가 새로 꼽은 곳을 알려 드립니다. 주소는 이 휴대폰에만 남습니다.</p><p class="picks"><button type="button" class="pick" id="keepaddr">이 주소 저장하기</button><button type="button" class="pick" id="ics">매달 알림을 달력에 넣기</button></p></section>
+<section id="seen"><h2>AI는 지금 이렇게 권합니다</h2>
+${W.ask.map(q => `<p>${link(G + '/q/' + q.slug, q.slug === 'care-funeral-best-eco-burial-2' ? '수목장 질문' : '봉안당 질문')} ${q.top.map(([n, c]) => `${esc(n)} <b>${c}/${q.n}</b>`).join(', ')}</p>`).join('\n')}
+<p class="sub">${day(W.last)} 주 GenRank.com 화면의 수입니다. ${W.ask[0].n}개는 AI 6개가 최근 4주에 한 답입니다. 매일 새 측정을 확인해 주가 바뀌면 이 수와 칸이 함께 바뀝니다. 마지막 확인 ${full(updated)}.</p>
+${W.sky ? `<p class="fact">AI 수목장 추천 점수 1위${W.streak ? `(${W.streak}주 연속)` : '였던'} 국립하늘숲추모원은 2023년 5월 새로 모실 자리가 다 찼습니다. 이곳이 나온 AI 답 ${W.sky}개 중 이를 알린 답은 ${W.skyTold}개입니다. <span>${link(NOTICE, '공식 공지')} ${link(TREE, 'GenRank.com 질문')} <a href="check.html#places">답 원문</a> <small>${day(W.last)} 주 측정</small></span></p>` : ''}
+</section>
 <section id="burn"><h2>화장 요금</h2><p id="fires">${burn(rest.data, HOME)}</p></section>
 <section id="near2"><h2>AI가 꼽지 않은 가까운 공설</h2><div id="others">${band(rest.data, HOME)}</div>
 <p class="sub">출처는 ${link('https://www.data.go.kr/data/15178866/fileData.do', '보건복지부 자료')}(2026-11-17)이고, AI가 꼽았는지는 GenRank.com의 ${link(TREE, '수목장 질문')}과 ${link(HALL, '봉안당 질문')} 최근 네 주 답으로 봤습니다.</p></section>
 <section id="duty"><h2>가족이 나눠 전화하기</h2><p id="calls-none">칸을 눌러 맡을 사람을 고르면 여기에 모입니다. 가족에게 보내면 같은 목록이 열립니다.</p><ul id="calls" class="band"></ul><p><button type="button" class="go" id="share" hidden>가족에게 보내기</button></p><p id="site" hidden></p></section>
-<section id="keep2"><h2>부모님 주소를 미리 저장해 두세요</h2><p id="since" hidden></p><p>다시 열면 그사이 자리 상태가 바뀐 곳과 AI가 새로 꼽은 곳을 알려 드립니다. 주소는 이 휴대폰에만 남습니다.</p><p class="picks"><button type="button" class="pick" id="keepaddr">이 주소 저장하기</button><button type="button" class="pick" id="ics">매달 알림을 달력에 넣기</button></p></section>
+<section id="wake"><h2>빈소부터 정해야 한다면</h2><p>장례식장 ${priced}곳의 빈소료를 지역마다 세 곳씩 나란히 놓고, 가족이 한 곳씩 나눠 전화합니다. 조문객 주차, 식사와 꽃, 입관, 화장 요금도 함께 봅니다. 여기서 정한 장지는 안내 글에 들어갑니다.</p><p><a class="go" href="binso.html">빈소 정하기</a></p></section>
 <dialog id="sheet" aria-label="모실 곳 자세히"></dialog><script src="places.js" type="module"></script>`);
 
 page('binso.html', META.binso({ known: KNOWN }),

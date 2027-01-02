@@ -66,27 +66,27 @@ main > .all > summary { min-height: 58px; font-size: 1.25rem; }
 
 /* 첫 화면(모실 곳): 주소와 공설 수, 벽의 첫 줄이 한 화면에 든다. 칸은 한 줄에 세 개 */
 .hero.vault { display: block; padding-block: 14px 4px; background: linear-gradient(90deg, #141c23 42%, rgba(20, 28, 35, .5)), url(look/dawn-m.webp) calc(100% + 14px) -14px / 236px auto no-repeat #141c23; }
-.hero.vault .brand { margin-bottom: 8px; }
-.vault h1 { font-size: 1.22rem; margin-bottom: 10px; }
-.vault .first { margin-bottom: 8px; }
-.first a { min-height: 46px; padding: 0 20px; }
+.hero.vault .brand { margin: 0; min-height: 44px; padding-right: 112px; align-items: center; gap: 0 12px; }
+.hero.vault .by { font-size: .9rem; }
+.vault h1 { font-size: 1.16rem; margin: 6px 0 4px; letter-spacing: -.05em; }
+.vault .first { position: absolute; top: 14px; right: 16px; }
+.first a { min-height: 44px; padding: 0 16px; }
 .addr { margin-top: 0; }
 .vault select { font-size: 1.08rem; min-height: 46px; }
 .chips { gap: 0 16px; margin: 2px 0 0 !important; }
 .vault #spot { min-height: 0; margin: 0; }
 .vault #spot:empty { display: none; }
-.count { margin: 6px 0 0 !important; }
-.count strong { font-size: 2.5rem; line-height: 1.15; }
-.vault .fact span { gap: 0 11px; font-size: .84rem; margin-top: -4px; }
-.vault .fact small { font-size: .78rem; }
+.count { margin: 10px 0 0 !important; justify-content: space-between; gap: 0 8px; }
+.count span { font-size: 1.28rem; line-height: 1.4; }
+.count strong { font-size: 3.1rem; line-height: 1.1; }
 #wall { padding-top: 0; }
 #wall .sub { margin: 0; }
 .cells { margin-top: 8px; }
-#names, .vault .fact { font-size: .9rem; line-height: 1.5; margin: 2px 0 6px !important; }
+#names { font-size: .9rem; line-height: 1.5; margin: 2px 0 6px !important; }
 .cells { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .cells button { min-height: 92px; padding: 9px 7px 0; }
 .cells b { font-size: .94rem; }
-.cells a { padding: 0 7px; }
+.cells a { padding: 2px 7px 5px; }
 .cells:not(.open) li:nth-child(n+19) { display: none; }
 .cells ~ .rest { display: block; margin: 8px 0 0; }
 .famrow { grid-template-columns: 1fr; }

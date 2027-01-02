@@ -13,6 +13,21 @@
 !web/app.js
 !web/places.js
 !web/phones.webp
+# 심사용 자료. 파일 이름을 적은 것만 올린다
+!review/
+!review/360-before.png
+!review/360-after-busan.png
+!review/390-before.png
+!review/390-after-busan.png
+!review/index-first.html
+!review/binso-head.html
+!review/verdicts.md
+!review/count.mjs
+!review/answers.json
+!review/answers-13.md
+!review/notice.md
+!review/README.md
+!review/STATUS.md
 !web/style.css
 !web/phone.css
 !web/og.png

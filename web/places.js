@@ -1,6 +1,6 @@
 // 첫 화면(모실 곳): 고인 주소를 바꾸면 안치단 벽, 요금, 가까운 공설이 함께 바뀐다. 규칙은 places.mjs에 있다
 // 고른 주소와 전화할 곳은 이 브라우저와 가족에게 보내는 주소(#)에만 남는다. 서버로 보내지 않는다
-import { verdict, count, names, tally, cell, band, pyre, sheet, list, calls, text, where, able, WHO } from './places.mjs';
+import { verdict, count, names, tally, cell, band, pyre, sheet, list, calls, text, where } from './places.mjs';
 import { esc, day, josa } from './compare.mjs';
 const $ = id => document.getElementById(id), get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 const st = { h: $('addr').value, f: '', g: {}, s: '' }, url = new URL(location.href), box = $('sheet');
@@ -22,7 +22,7 @@ function draw(move) {
     for (const b of document.querySelectorAll('[data-home]')) b.setAttribute('aria-pressed', b.dataset.home === st.h);
     duty();
   };
-  if (move && document.startViewTransition && !matchMedia('(prefers-reduced-motion:reduce)').matches) document.startViewTransition(go); else go();
+  if (move && document.startViewTransition && !matchMedia('(prefers-reduced-motion:reduce)').matches) document.startViewTransition(go).ready.catch(() => {}); else go();
 }
 function duty() {
   const l = list(d, st), p = [...d.ai, ...d.pub].find(p => p.k === st.s); $('calls').innerHTML = l; $('calls-none').hidden = !!l; $('share').hidden = !l;
@@ -62,7 +62,7 @@ async function send(b) { const t = text(d, st), u = href(); try { if (navigator.
 // 매달 1일 오전 10시에 다시 보라고 달력에 넣는 파일
 function ics() {
   const n = new Date(), at = new Date(n.getFullYear(), n.getMonth() + 1, 1), day = `${at.getFullYear()}${String(at.getMonth() + 1).padStart(2, '0')}01`, u = new URL(location.pathname, location.href); u.searchParams.set('home', st.h);
-  const f = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//mosilgot//KO', 'BEGIN:VEVENT', `UID:${day}-mosilgot`, `DTSTAMP:${n.toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART;TZID=Asia/Seoul:${day}T100000`, 'DURATION:PT10M', 'RRULE:FREQ=MONTHLY', `SUMMARY:모실 곳 다시 보기 (${where(st.h)})`, `DESCRIPTION:자리와 자격이 바뀐 곳이 있는지 봅니다.`, `URL:${u.href}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const f = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//mosilgot//KO', 'BEGIN:VEVENT', `UID:${day}-mosilgot`, `DTSTAMP:${n.toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART;TZID=Asia/Seoul:${day}T100000`, 'DURATION:PT10M', 'RRULE:FREQ=MONTHLY', `SUMMARY:모실 곳 다시 보기 (${where(st.h)})`, `DESCRIPTION:자리와 자격이 바뀐 곳이 있는지 봅니다.`, `URL:${u.href}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:모실 곳 다시 보기', 'TRIGGER:PT0S', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([f], { type: 'text/calendar' })); a.download = '모실곳-알림.ics'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4);
 }
 // 위치는 가까운 시·군을 고르는 데만 쓰고 남기지 않는다

@@ -1,8 +1,8 @@
 // 모실 곳(봉안당, 수목장): 고인 주소로 모실 수 있는지 가리는 규칙과 안치단 벽. build.mjs와 places.js가 함께 쓴다
 // 주소는 '경기|수원시'처럼 적는다. '서울|'은 구를 고르지 않은 서울이다
 // 한 곳: { k 열쇠, n 이름, g 있는 곳, o 공설 1|0, c AI 답 수, e GenRank.com 주소, w 마지막으로 나온 주, t 전화, u 공식 누리집, d 확인한 날, q [[AI, 주, 한 말]],
-//   x 새로 모실 수 없게 된 때, r { in 관내 주소들, mo 거주 기간, won 관내 요금, alt { in, won } 요금을 달리 받는 이웃, fam { won, who } 가족 주소로 되는 때, any 누구나, out 조건을 확인하지 못한 관외 요금 }, f 요금 줄들, s 덧붙일 말 }
-import { esc, won, josa } from './compare.mjs';
+//   x 새로 모실 수 없게 된 때, y 그곳이 나온 답 가운데 만장을 알린 답 수, r { in 관내 주소들, mo 거주 기간, won 관내 요금, alt { in, won } 요금을 달리 받는 이웃, fam { won, who } 가족 주소로 되는 때, any 누구나, out 조건을 확인하지 못한 관외 요금 }, f 요금 줄들, s 덧붙일 말 }
+import { esc, won, josa, day } from './compare.mjs';
 export const CHIPS = [['경기|수원시', '수원'], ['서울|', '서울'], ['부산|', '부산'], ['대전|', '대전']];
 const META = ['서울', '부산', '대구', '인천', '대전', '울산', '세종'];
 export const covers = (list, home) => !!home && (list || []).some(u => u === home || (u.endsWith('|') && u.slice(0, -1) === home.split('|')[0]));
@@ -45,10 +45,12 @@ export const instead = (d, p, home, fam) => able(d, home, fam).filter(x => x !==
 const H = (a, b) => `${a}${b ? ` <i>${b}</i>` : ''}`;
 // 좁은 칸에서는 이름의 낱말 사이에서 줄을 바꾼다
 const soft = n => esc(n).replace(/(?<=[가-힣]{3})(추모|수목장|메모리얼)|(?<=시립)(승화원)|(?<=시)(모란)/, '<wbr>$&');
-export const cell = (p, home, fam) => { const v = verdict(p, home, fam); return `<li class="${v.s}" data-k="${p.k}"><button type="button" data-open="${p.k}"><b>${soft(p.n)}</b><span class="tag">${H(v.a, esc(v.b))}</span></button><a href="${esc(p.e)}" aria-label="${esc(p.n)}, GenRank.com 기록">AI 답 ${p.c}개</a></li>`; };
-export const tally = (d, home, fam) => { const n = Object.groupBy(d.ai, p => verdict(p, home, fam).s), c = k => n[k]?.length || 0; return `AI가 권한 ${d.ai.length}곳 중 이 주소로 모실 자격이 되는 공설은 <b>${c('in') + c('out')}곳</b>입니다. 자리 없음 ${c('full')}곳, 자격 없음 ${c('no')}곳, 전화로 확인할 공설 ${c('ask')}곳, 사설 ${c('pri')}곳, 공식 목록에서 찾지 못한 이름 ${c('none')}곳.`; };
-export const count = (d, home, fam) => { const l = able(d, home, fam); return `<span>${esc(where(home))} 주소로 모실 자격이 되는</span> <strong>공설 ${l.length}곳</strong>`; };
-export const names = (d, home, fam) => { const l = able(d, home, fam), z = l.slice(0, 4).map(p => esc(p.n)).join(', '); return `${z}${l.length > 4 ? ` 외 ${l.length - 4}곳` : ''}. 만장으로 확인한 곳은 뺐습니다. 남은 자리는 전화로 확인하세요.${home === '서울|' ? ' 구를 고르면 구립 추모의집도 셉니다.' : ''}`; };
+export const cell = (p, home, fam) => { const v = verdict(p, home, fam); return `<li class="${v.s}" data-k="${p.k}"><button type="button" data-open="${p.k}"><b>${soft(p.n)}</b><span class="tag">${H(v.a, esc(v.b))}${v.s === 'full' ? ` <em>꼽은 답 ${p.c}개 중 알린 답 ${p.y}개</em>` : ''}</span></button><a href="${esc(p.e)}" aria-label="${esc(p.n)}, GenRank.com 기록. AI 답 ${p.c}개, 마지막으로 꼽힌 ${day(p.w)} 주"><u>GenRank.com</u> 답 ${p.c}개, ${+p.w.slice(5, 7)}.${+p.w.slice(8)}</a></li>`; };
+export const tally = (d, home, fam) => { const n = Object.groupBy(d.ai, p => verdict(p, home, fam).s), c = k => n[k]?.length || 0; return `AI가 권한 ${d.ai.length}곳 중 이 주소로 새로 모실 수 있는 공설은 <b>${c('in') + c('out')}곳</b>입니다. 자리 없음 ${c('full')}곳, 자격 없음 ${c('no')}곳, 전화로 확인할 공설 ${c('ask')}곳, 사설 ${c('pri')}곳, 공식 목록에서 찾지 못한 이름 ${c('none')}곳.`; };
+// 큰 글씨: AI가 권한 곳 가운데 만장이 아니고 이 주소로 자격이 되는 공설. 사설은 자리를 확인할 자료가 없어 세지 않는다
+export const fit = (d, home, fam) => d.ai.filter(p => p.o && open(verdict(p, home, fam).s));
+export const count = (d, home, fam) => `<span>AI가 권한 ${d.ai.length}곳 중 이 주소로<br>지금 새로 모실 수 있는 곳</span> <strong>${fit(d, home, fam).length}곳</strong>`;
+export const names = (d, home, fam) => { const l = fit(d, home, fam), m = others(d.pub, home).mine.length; return `${l.length ? l.map(p => p.n).join(', ') + '. ' : ''}만장과 자격을 확인한 공설만 셌습니다. 오늘 남은 자리는 전화로 확인하세요.${m ? ` AI가 꼽지 않은 관내 공설 ${m}곳은 아래에 있습니다.` : ''}`; };
 // 요금 줄: [종류, 관내, 관외, 기간]
 export const fee = f => `<tr><td>${esc(f[0])}${f[3] ? ` <small>${f[3]}년</small>` : ''}</td><td>${f[1] ? won(f[1]) : '전화로'}</td><td>${f[2] ? won(f[2]) : '없음'}</td></tr>`;
 export const fees = l => l.length ? `<table class="fires"><tr><th>사용료</th><th>관내</th><th>관외</th></tr>${l.map(fee).join('')}</table>` : '';
@@ -73,7 +75,7 @@ ${r?.say ? `<p>${esc(r.say)}</p>` : ''}${p.s ? `<p>${esc(p.s)}</p>` : ''}${fees(
 <h3>누가 맡을까요</h3><p class="set">${WHO.map(w => `<button type="button" data-who="${w}" aria-pressed="${g[0] === w}">${w}</button>`).join('')}<input maxlength="10" aria-label="맡을 사람 직접 적기" placeholder="직접 적기" value="${esc(g[0] && !WHO.includes(g[0]) ? g[0] : '')}"></p>
 <h3>전화해 보니</h3><p class="set">${ANS.map(w => `<button type="button" data-ans="${w}" aria-pressed="${g[1] === w}">${w}</button>`).join('')}</p>
 <p><button type="button" class="pick" data-site aria-pressed="${st.s === p.k}">${st.s === p.k ? '장지로 정한 곳. 누르면 취소' : '장지로 정하기'}</button></p>
-${ai ? `<h3>AI가 한 말</h3>${p.q.map(([who, w, t]) => `<blockquote><p>${esc(t)}</p><cite>${esc(who)}, ${esc(w)} 측정</cite></blockquote>`).join('') || '<p class="sub">이름만 꼽고 따로 한 말은 없습니다.</p>'}<p class="more"><a href="${esc(p.e)}">GenRank.com 기록</a></p>` : '<p class="sub">최근 네 주 AI 답에 없던 곳입니다. 출처는 보건복지부 자료입니다.</p>'}`;
+${ai ? `<h3>AI가 한 말</h3>${p.q.map(([who, w, t]) => `<blockquote><p>${esc(t)}</p><cite>${esc(who)}, ${esc(w)} 측정</cite></blockquote>`).join('') || '<p class="sub">이름만 꼽고 따로 한 말은 없습니다.</p>'}<p class="more"><a href="${esc(p.e)}">GenRank.com에서 이곳 보기</a> <small>${day(d.stat.last)} 주까지 최근 4주 답 ${p.c}개, 마지막으로 꼽힌 ${day(p.w)} 주</small></p>` : '<p class="sub">최근 네 주 AI 답에 없던 곳입니다. 출처는 보건복지부 자료입니다.</p>'}`;
 }
 // 전화할 곳 목록. 가족에게 보내는 글과 같은 내용이다
 export const calls = (d, st) => { const all = [...d.ai, ...d.pub]; return Object.entries(st.g).map(([k, g]) => [all.find(p => p.k === k), g]).filter(x => x[0]); };

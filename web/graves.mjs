@@ -93,7 +93,7 @@ const PYRE = [[/함백산/, SEVEN], [/서울시립승화원|서울추모공원/,
 export function graves(fires) {
   const J = f => JSON.parse(fs.readFileSync(new URL(f, D))), dir = new URL('funeral/', D), rest = J('funeral/rest-list.json');
   const z = new TextDecoder('euc-kr').decode(fs.readFileSync(new URL(fs.readdirSync(dir).find(f => f.startsWith('3.')), dir))).split(/\r?\n/).slice(1).filter(Boolean).map(l => l.match(/("(?:[^"]|"")*"|[^,]*)(,|$)/g).map(v => v.replace(/,$/, '').replace(/^"|"$/g, '').replace(/\s+/g, ' ').trim()));
-  const weeks = fs.readdirSync(new URL('memorial/', D)).sort().slice(-4).map(f => f.slice(0, 10)), ans = weeks.flatMap(w => J(`memorial/${w}.json`).results.flatMap(q => q.responses.map(a => ({ w, q: q.question, ai: AI(a.model_id), t: a.response_text || '', e: a.entities || [] })))), last = weeks.at(-1);
+  const weeks = fs.readdirSync(new URL('memorial/', D)).sort().slice(-4).map(f => f.slice(0, 10)), ans = weeks.flatMap(w => J(`memorial/${w}.json`).results.flatMap(q => q.responses.map(a => ({ w, slug: q.question.slug, q: q.question, ai: AI(a.model_id), t: a.response_text || '', e: a.entities || [] })))), last = weeks.at(-1);
   const dot = w => `${+w.slice(5, 7)}월 ${+w.slice(8)}일`, find = o => o && rest.find(r => r[3] === o);
   const ai = NAMED.map(p => {
     const on = ans.filter(a => a.e.some(e => p.a.includes(e.name))), at = on.at(-1)?.e.find(e => p.a.includes(e.name)), r = find(p.o); if (p.o && !r) console.error('공식 목록에 없는 이름', p.o);
@@ -111,8 +111,11 @@ export function graves(fires) {
   // 용미리 수목장은 만장이지만 잔디장은 받는다. 같은 묘지라 AI가 꼽지 않은 곳으로 따로 적는다
   const lawn = find('용미리 제1묘지 자연장지'); pub.push({ k: 'pyongmi', n: '용미리 1묘지 잔디장', g: '서울', in: SEOUL, t: lawn?.[5] || '', f: [['잔디장', 5e5, 0, 40]], u: 'https://www.sisul.or.kr/open_content/memorial/use/nature.jsp', d: DAY });
   const pairs = ai.filter(limited).flatMap(p => p.on.map(a => ({ p, a, ok: told(a.t, p) }))), hit = new Set(pairs.map(x => x.a)), yes = new Set(pairs.filter(x => x.ok).map(x => x.a)), top = ai.find(p => p.n === '국립하늘숲추모원'), now = l => [...l].filter(a => a.w === last).length;
+  for (const p of ai) if (p.x) p.y = pairs.filter(x => x.p === p && x.ok).length;
+  // GenRank.com 질문 화면의 '13/24'와 같은 수: 그 주까지 최근 네 주, AI 여섯의 답 24개 가운데 그 이름이 나온 답
+  const ask = [...Map.groupBy(ans, a => a.slug)].map(([slug, l]) => ({ slug, n: l.length, top: [...Map.groupBy(l.flatMap(a => [...new Set(a.e.map(e => e.name))]).filter(n => !SKIP.includes(n)), n => n)].map(([n, x]) => [n, x.length]).sort((a, b) => b[1] - a[1]).slice(0, 3) }));
   const first = ai.filter(p => p.on.every(a => a.w === last)).map(p => p.n);
-  const stat = { weeks, last, total: ans.length, places: ai.length, checked: ai.filter(p => p.d).length, pub: ai.filter(p => p.o).length, limited: hit.size, told: yes.size, nowAll: ans.filter(a => a.w === last).length, nowLimited: now(hit), nowTold: now(yes), sky: top?.c || 0, skyTold: pairs.filter(x => x.p === top && x.ok).length, streak: last === RANK.asOf ? RANK.weeks : 0, first };
+  const stat = { weeks, last, ask, total: ans.length, places: ai.length, checked: ai.filter(p => p.d).length, pub: ai.filter(p => p.o).length, limited: hit.size, told: yes.size, nowAll: ans.filter(a => a.w === last).length, nowLimited: now(hit), nowTold: now(yes), sky: top?.c || 0, skyTold: pairs.filter(x => x.p === top && x.ok).length, streak: last === RANK.asOf ? RANK.weeks : 0, first };
   stat.byWeek = weeks.map(w => [w, ans.filter(a => a.w === w).length, [...hit].filter(a => a.w === w).length, [...yes].filter(a => a.w === w).length]);
   const fire = fires.map(f => [...f, PYRE.find(([re]) => re.test(f[2]))?.[1] || [METRO.includes(f[0]) ? f[0] + '|' : f[0] === '제주' ? '제주|' : f[0].startsWith('전남광주') && /구$/.test(f[1]) ? '광주|' : `${sido(f[0])}|${f[1].split(' ')[0]}`]].with(0, f[0].startsWith('전남광주') ? (/구$/.test(f[1]) ? '광주' : '전남') : f[0]));
   // 고를 수 있는 주소
