@@ -17,8 +17,9 @@ export function verdict(p, home, fam) {
   if (p.x) return { s: 'full', a: '새 자리 없음', b: p.x === '만장' ? '공식 공지' : p.x + ' 만장' };
   if (!p.o && !p.t) return { s: 'none', a: '공식 목록에서 찾지 못함', b: '계약 전에 확인' };
   if (!p.o) return { s: 'pri', a: '값과 자리는 전화로', b: p.m ? `등록 가격 ${won(p.m)}부터` : '' };
-  // 공식 누리집에서 사는 곳 조건을 확인하지 못한 곳(국립기억의숲, 영광군)은 되는 곳으로 세지 않는다
-  if (!r || r.any || !p.u) return { s: 'ask', a: '전화로 확인', b: r?.any ? '사는 곳 조건 안내 없음' : r ? won(r.won) + '부터' : '' };
+  // 사는 곳 제한은 없지만 지금 자리가 있다는 공식 안내를 찾지 못한 곳(국립기억의숲)과 공식 누리집에서 조건을 확인하지 못한 곳(영광군)은 되는 곳으로 세지 않는다
+  if (r?.any) return { s: 'ask', a: '사는 곳 상관없이 신청', b: '자리는 전화로' };
+  if (!r || !p.u) return { s: 'ask', a: '전화로 확인', b: r ? won(r.won) + '부터' : '' };
   if (covers(r.in, home)) return { s: 'in', a: '이 주소로 됨', b: cost };
   if (covers(r.alt?.in, home)) return { s: 'out', a: `이웃 시라 됨, 요금 ${times(r.won, r.alt.won)}`, b: won(r.alt.won) };
   if (r.fam && covers(r.in, fam)) return { s: 'out', a: `가족 주소로 됨${r.fam.won ? `, 요금 ${times(r.won, r.fam.won)}` : ''}`, b: r.fam.won ? won(r.fam.won) : '요금은 전화로' };
@@ -50,7 +51,9 @@ export const cell = (d, p, home, fam) => { const v = verdict(p, home, fam); retu
 export const tally = (d, home, fam) => { const n = Object.groupBy(d.ai, p => verdict(p, home, fam).s), c = k => n[k]?.length || 0; return `AI가 권한 ${d.ai.length}곳을 이 주소로 나누면 모실 수 있는 공설 <b>${c('in') + c('out')}곳</b>, 자리 없음 ${c('full')}곳, 이 주소로 안 되는 공설 ${c('no')}곳, 전화로 확인할 공설 ${c('ask')}곳, 사설 ${c('pri')}곳, 공식 목록에서 찾지 못한 이름 ${c('none')}곳입니다.`; };
 // 큰 글씨: AI가 권한 곳 가운데 만장이 아니고 이 주소로 자격이 되는 공설. 사설은 자리를 확인할 자료가 없어 세지 않는다
 export const fit = (d, home, fam) => d.ai.filter(p => p.o && open(verdict(p, home, fam).s));
-export const count = (d, home, fam) => `<span>AI가 권한 ${d.ai.length}곳 중 이 주소로</span><strong>공설 ${fit(d, home, fam).length}곳<small>자격 됨, 자리는 전화로</small></strong><strong>사설 ${d.ai.filter(p => verdict(p, home, fam).s === 'pri').length}곳<small>자리는 전화로</small></strong>`;
+export const count = (d, home, fam) => `<span>AI가 권한 공설 ${d.ai.filter(p => p.o).length}곳 중 이 주소로 되는 곳</span><strong>${fit(d, home, fam).length}곳</strong><small>오늘 자리는 전화로</small>`;
+// 사설은 주소와 상관없어 큰 글씨와 떼어 적는다
+export const priv = d => `사설 ${d.ai.filter(p => verdict(p, '').s === 'pri').length}곳은 주소와 상관없이 값과 자리를 전화로`;
 // 4주 답: 한 질문에서만 꼽혔으면 24개, 두 질문에서 꼽혔으면 48개 가운데
 export const share = (d, p) => { const l = d.stat.ask.filter((_, i) => p.cq[i]); return `${p.c}/${l.reduce((n, q) => n + q.n, 0)}`; };
 // 먼저 전화할 한 곳: AI가 권한 곳 가운데 되는 곳 → AI가 꼽지 않았지만 이 주소로 되는 공설 → 요금을 더 내면 될 수 있는 가까운 공설
@@ -107,17 +110,27 @@ export const towns = (d, a, home) => { const l = d.units.filter(u => u.split('|'
 
 // 내가 받은 AI 답 읽기: 글에서 아는 이름을 찾고, 그 이름부터 다음 이름까지를 그곳을 두고 한 말로 본다. 모두 이 휴대폰 안에서만 한다
 export const plain = s => s.replace(/[\s*_`'"“”‘’·]/g, '');
-const SAID = { full: /만장(?! ?(여부|인지|일|이 아|은 아|되기|될))|(신규|새로)[^.]{0,10}(안치|봉안|계약|모시)[^.]{0,12}(어렵|불가|못|중단|종료|마감|않)|(빈 ?)?자리가? ?(없(습|어|다|음)|다 찼)/, local: /관내|관외|거주|주민|시민|자격/ };
+const SAID = { full: /만장(?! ?(여부|인지|일|이 아|은 아|되기|될|되지|전|가능성|우려))|(신규|새로)[^.]{0,10}(안치|봉안|계약|모시)[^.]{0,12}(어렵|불가|못|중단|종료|마감|않)|(빈 ?)?자리가? ?(없(습|어|다|음)|다 찼)/, local: /관내|관외|거주|주민|시민|자격/ };
+// 이름이 나온 자리부터 다음 이름까지에서 그곳을 두고 한 문장만 남긴다. 문단이 바뀌거나 다른 시설이 주어로 나오면 거기서 멈춘다
+const OTHER = /(?:봉안당|납골당|봉안시설|추모공원|추모원|추모관|추모의 ?집|승화원|메모리얼파크|묘지|묘원|공원|수목장|수목장림|자연장지|시설|곳)(?:들)?(?:은|는|이|가|도|의 경우|중에는)(?![가-힣])/g;
+function about(txt, from, to, len) {
+  const before = txt.slice(0, from).match(/만장(?:된|인|이 된|이라는)[ *_"'“”‘’]{1,6}$/)?.[0] || '', l = (before + txt.slice(from, to)).split(/(\n\s*\n|\n|(?<=[.!?])\s)/), out = []; let head = true;
+  for (let i = 0; i < l.length; i += 2) { const t = l[i], gap = l[i - 1] || '', item = /^\s*[-*•·|]/.test(t) || /^\s/.test(t);
+    if (i && (/^\s*(#|\d+[.)]\s)/.test(t) || (/\n\s*\n/.test(gap) && !item && !head))) break;
+    const o = [...t.matchAll(OTHER)].find(m => (i || m.index > before.length + len) && !/(이|그|해당|저|여기) ?$/.test(t.slice(Math.max(0, m.index - 4), m.index))); if (o) { out.push(t.slice(0, o.index)); break; }
+    out.push(t); if (t.trim() && !(i === 0 && t.length < 40 && !/[.!?]$/.test(t.trim()))) head = false; }
+  return out;
+}
 export function readAnswer(d, txt) {
-  const at = [], s = [...txt].map((c, i) => [c, i]).filter(([c]) => plain(c)), flat = s.map(x => x[0]).join(''), used = [];
+  const at = [], s = txt.split('').map((c, i) => [c, i]).filter(([c]) => plain(c)), flat = s.map(x => x[0]).join(''), used = [];
   const city = p => p.g.split(' ').at(-1).replace(/(?<=..)[시군구]$/, ''), all = [...d.ai.flatMap(p => p.al.map(n => [n, p])), ...d.pub.map(p => [plain(p.n), p]).filter(([n, p]) => n.length > 4 && flat.includes(city(p)))].sort((a, b) => b[0].length - a[0].length);
-  for (const [n, p] of all) for (let i = flat.indexOf(n); i >= 0; i = flat.indexOf(n, i + 1)) { if (used.some(([a, b]) => i < b && i + n.length > a)) continue; used.push([i, i + n.length]); at.push([i, p]); }
+  for (const [n, p] of all) for (let i = flat.indexOf(n); i >= 0; i = flat.indexOf(n, i + 1)) { if (used.some(([a, b]) => i < b && i + n.length > a)) continue; used.push([i, i + n.length]); at.push([i, p, n.length]); }
   // 이름처럼 생겼는데 자료에 없는 것. '시립 추모공원'처럼 두루 부르는 말은 뺀다
-  const rest = [...flat].map((c, i) => used.some(([a, b]) => i >= a && i < b) ? ' ' : c).join(''), odd = new Map();
+  const rest = flat.split('').map((c, i) => used.some(([a, b]) => i >= a && i < b) ? ' ' : c).join(''), odd = new Map();
   for (const m of txt.matchAll(/[가-힣]{2,}(?:추모공원|추모원|추모관|추모의집|메모리얼파크|공원묘원|수목장)(?![가-힣])/g)) { const n = plain(m[0]); if (!/[시군구]수목장$|^신규/.test(n) && !d.units.some(u => u.split('|')[1]?.replace(/[시군구]$/, '') === n.replace('수목장', '')) && !/^(스카이|일산)수목장$/.test(n) && !/^(공설|사설|시립|국립|민간|서울시립|가까운|일반|종합|대표|인근|서울|수도권|추천|자연)?(추모|수목|메모)|서울추모공원|(형|식|는|은|의|한|된)수목장$/.test(n) && rest.includes(n)) odd.set(n, n); }
   at.sort((a, b) => a[0] - b[0]);
-  const got = new Map(); at.forEach(([i, p], j) => { const end = at.slice(j + 1).find(x => x[1] !== p)?.[0] ?? s.length; got.set(p, (got.get(p) || '') + ' ' + txt.slice(s[i][1], s[end]?.[1] ?? txt.length)); });
-  const line = (t, re) => t.split(/\n|(?<=[.!?])\s/).find(x => re.test(x))?.replace(/[#*|]/g, '').replace(/\s+/g, ' ').trim().slice(0, 90) || '';
+  const got = new Map(); at.forEach(([i, p, len], j) => { const end = at.slice(j + 1).find(x => x[1] !== p)?.[0] ?? s.length, from = s[i][1], own = s[i + len - 1][1] + 1 - from; got.set(p, [...(got.get(p) || []), ...about(txt, from, s[end]?.[1] ?? txt.length, own)]); });
+  const line = (t, re) => t.find(x => re.test(x))?.replace(/[#*|]/g, '').replace(/\s+/g, ' ').trim().slice(0, 90) || '';
   return { odd: [...odd.keys()], list: [...got].map(([p, t]) => ({ p, full: line(t, SAID.full), local: line(t, SAID.local) })) };
 }
 export function judge(d, txt, home, fam) {

@@ -68,11 +68,10 @@ main > .all > summary { min-height: 58px; font-size: 1.25rem; }
 .hero.vault { display: block; padding-block: 14px 4px; background: linear-gradient(90deg, #141c23 42%, rgba(20, 28, 35, .5)), linear-gradient(transparent 50px, #141c23 124px), url(look/dawn-m.webp) calc(100% + 14px) -14px / 236px auto no-repeat #141c23; }
 .hero.vault .brand { margin: 0; min-height: 44px; padding-right: 112px; align-items: center; gap: 0 12px; }
 .hero.vault .by { font-size: .9rem; }
-.vault h1 { font-size: 1.16rem; line-height: 1.38; margin: 2px 0 0; padding-right: 60px; letter-spacing: -.05em; }
-.vault h1.long { padding-right: 0; }
-.told { font-size: 1.05rem; line-height: 1.5; margin: 3px 0 0 !important; }
-.what { font-size: .95rem; margin: 1px 0 0 !important; letter-spacing: -.03em; }
-.callnow { margin: 2px 0 0 !important; }
+.what { font-size: .95rem; margin: 4px 0 0 !important; letter-spacing: -.03em; }
+.vault h1 { font-size: 1.16rem; line-height: 1.42; margin: 4px 0 0; letter-spacing: -.055em; }
+.told { font-size: .92rem; line-height: 1.5; margin: 4px 0 6px !important; letter-spacing: -.045em; }
+.callnow { margin: 6px 0 0 !important; }
 .callnow .tel { min-height: 46px; padding: 0 20px; }
 .vault .first { position: absolute; top: 14px; right: 16px; }
 .first a { min-height: 44px; padding: 0 16px; }
@@ -81,13 +80,10 @@ main > .all > summary { min-height: 58px; font-size: 1.25rem; }
 .chips { gap: 0 16px; margin: 2px 0 0 !important; }
 .vault #spot { min-height: 0; margin: 0; }
 .vault #spot:empty { display: none; }
-.count { margin: 4px 0 0 !important; gap: 0 26px; }
+.count { margin: 8px 0 0 !important; gap: 0 12px; }
 .count span { font-size: 1.1rem; line-height: 1.4; }
-.count strong { font-size: 1.95rem; line-height: 1.15; }
-.count small { font-size: .9rem; line-height: 1.35; }
-.led { margin: 0; font-size: .88rem; line-height: 1.5; letter-spacing: -.04em; }
-.led span { margin-left: 4px; }
-.led span:last-child { display: none; } /* 다음 측정 날짜는 아래 장부에 있다 */
+.count strong { font-size: 2.3rem; line-height: 1.15; }
+.priv { font-size: .9rem; margin: 2px 0 6px !important; letter-spacing: -.03em; }
 #names:empty { display: none; }
 /* 첫 칸의 만장 수는 바로 위 문장과 같아 좁은 화면에서는 한 번만 적는다 */
 .cells li:first-child em { display: none; }
@@ -98,6 +94,8 @@ main > .all > summary { min-height: 58px; font-size: 1.25rem; }
 .cells { margin-top: 0; }
 #names { font-size: .9rem; line-height: 1.5; margin: 0 !important; }
 .cells { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cells li:nth-child(-n+7) { order: 1; }
+.cells li:nth-child(-n+3) { order: -1; }
 .cells button { min-height: 92px; padding: 9px 7px 0; }
 .cells b { font-size: .94rem; }
 .cells a { padding: 2px 7px 5px; }

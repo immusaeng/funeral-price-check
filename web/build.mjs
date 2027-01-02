@@ -10,7 +10,7 @@ import { extra } from './extra.mjs';
 import { cited, common, label, about } from './sources.mjs';
 import { META, head } from './head.mjs';
 import { graves, limited } from './graves.mjs';
-import { cell, count, names as spots, tally, band, pyre as burn, callNow, asks, fees, where, dial, md, atlas, towns, spotOf, KEY, CHIPS } from './places.mjs';
+import { cell, count, names as spots, tally, band, pyre as burn, callNow, priv, judge, asks, fees, where, dial, md, atlas, towns, spotOf, KEY, CHIPS } from './places.mjs';
 const D = new URL('../data/funeral/', import.meta.url);
 const J = f => JSON.parse(fs.readFileSync(new URL('../../' + f, D)));
 const list = JSON.parse(fs.readFileSync(new URL('funeral-list.json', D))).slice(1);
@@ -401,27 +401,25 @@ page('index.html', META.home({ n: W.places, pub: W.pub + rest.data.pub.length })
 `<script>if(/[?&]c=/.test(location.search))location.replace('binso.html'+location.search+location.hash)</script>
 <header class="hero vault">${brand('')}
 <p class="first"><a href="binso.html">빈소 정하기</a></p>
-${SKY ? `<h1${FRESH ? '' : ' class="long"'}>GenRank.com 수목장 질문 ${FRESH ? '추천 점수 1위' : `${day(W.rank.asOf)} 주 추천 점수 1위였던`} 국립하늘숲추모원은 새로 모실 자리가 없습니다</h1>
-<p class="told">꼽은 답 ${W.sky}개 중 만장이라고 말한 답 <b>${W.skyTold}개</b></p>
-<div class="led"><p>주마다 ${W.ledger.map(([w, n, y]) => `<span>${md(w)} <b>${y}/${n}</b></span>`).join(' ')} <span>${md(W.next)} ${updated < W.next ? '다음 측정' : '측정 중'}</span></p>
-${W.cite ? `<p>붙인 근거 ${W.cite.n}개(중복 포함) 중 소개 쪽 <b>${W.cite.intro}개</b>, 만장 공지 쪽 <b>${W.cite.notice}개</b></p>` : ''}</div>
-<p class="what">AI가 권한 봉안당·수목장, 고인 주소로 확인하세요</p>` : `<h1>AI가 권한 봉안당·수목장, 고인 주소로 확인하세요</h1>`}
+<p class="what">AI가 권한 봉안당·수목장 ${W.places}곳, 고인 주소로 확인</p>
+${SKY ? `<h1>${FRESH ? '' : md(W.rank.asOf) + ' 주 '}GenRank.com 수목장 추천 점수 1위${FRESH ? '' : '였던'} <span>국립하늘숲추모원은 새 자리가 없습니다</span></h1>
+<p class="told">꼽은 답 ${W.sky}개 중 만장 안내 <b>${W.skyTold}개</b>${W.cite ? `, 근거 ${W.cite.n}개 중 공지 <b>${W.cite.notice}개</b>` : ''}</p>` : `<h1>AI가 권한 봉안당·수목장, 새로 모실 수 있나요</h1>`}
 <div class="addr"><label for="addr">고인이 사시던 곳</label><select id="addr">${opts(HOME, '')}</select><p class="chips">${CHIPS.map(([u, t]) => `<button type="button" data-home="${u}" aria-pressed="${u === HOME}">${t}</button>`).join('')}<button type="button" id="here">내 위치로</button></p></div>
 <p class="sub" id="spot" aria-live="polite">예시로 수원을 넣었습니다. 사시던 곳으로 바꿔 주세요.</p>
 <p class="count" id="count" aria-live="polite">${count(rest.data, HOME, '')}</p>
 <p id="names">${spots(rest.data, HOME, '')}</p>
 <p class="callnow" id="callnow">${callNow(rest.data, HOME, '')}</p>
+<p class="priv">${priv(rest.data)}</p>
 </header>
 <section id="wall" class="vault"><h2 class="sub">칸을 누르면 값, 전화번호, 물을 말이 나옵니다</h2>
-<ul class="cells" id="cells">${rest.data.ai.map(p => cell(rest.data, p, HOME, '')).join('')}</ul><p class="rest"><button type="button" id="all">나머지 칸 보기</button></p>
-<p class="newbar"><a href="#new">${W.first.length ? `<b>${md(W.last)} 주 새로 나온 곳 ${W.first.length}곳</b> <span>이미 자리 없음 ${W.firstFull.length}곳</span>` : `<b>${md(W.last)} 주에 새로 나온 곳은 없습니다</b>`}</a></p>
+<div class="cells"><p class="newbar"><a href="#new">${W.first.length ? `<b>${md(W.last)} 주 새로 나온 곳 ${W.first.length}곳</b> <span>이미 자리 없음 ${W.firstFull.length}곳</span>` : `<b>${md(W.last)} 주에 새로 나온 곳은 없습니다</b>`}</a></p><ul id="cells">${rest.data.ai.map(p => cell(rest.data, p, HOME, '')).join('')}</ul></div><p class="rest"><button type="button" id="all">나머지 칸 보기</button></p>
 <p class="sub" id="span">모실 수 있는 곳은 공식 안내에 이 주소로 된다고 적힌 공설만 셌습니다. 답 수는 ${day(W.last)} 주까지 최근 4주에 AI 6개가 한 답에서 셌고, 날짜는 마지막으로 꼽힌 측정 주입니다.</p>
 <p id="tally">${tally(rest.data, HOME, '')}</p>
 <p class="famrow"><label for="fam">자녀나 배우자가 사는 시·군</label><select id="fam">${opts('', '<option value="">고르지 않음</option>')}</select><small>가족이 사는 곳으로도 모시는 공설이 있습니다.</small></p></section>
 <section id="paste"><h2>내가 받은 AI 답 확인하기</h2><p>ChatGPT 같은 AI에게 받은 답을 붙여 넣으면, 이름이 나온 곳마다 위에서 고른 주소로 되는지와 그 답이 만장을 말했는지 봅니다.</p>
 <textarea id="answer" rows="4" maxlength="20000" aria-label="AI가 한 답 붙여 넣기" placeholder="AI가 한 답을 여기에 붙여 넣으세요"></textarea>
 <p class="picks"><button type="button" class="go" id="check">확인하기</button><button type="button" class="pick" id="try">예시 답으로 해 보기</button></p><p class="sub">붙여 넣은 글은 이 휴대폰 밖으로 나가지 않고 저장하지도 않습니다.</p>
-${rest.data.ex ? `<p class="sub" id="egof" hidden>예시는 ${day(rest.data.ex.w)} 주 ${esc(rest.data.ex.ai)}의 실제 답입니다. 출처: ${link(TREE, 'GenRank.com')}</p>` : ''}<div id="read" aria-live="polite"></div></section>
+${rest.data.ex ? `<p id="egof"><b>예시</b> ${day(rest.data.ex.w)} 주 ${esc(rest.data.ex.ai)}의 실제 답을 확인한 결과입니다. 출처: ${link(TREE, 'GenRank.com')}</p>` : ''}<div id="read" aria-live="polite">${rest.data.ex ? judge(rest.data, rest.data.ex.t, HOME, '').html : ''}</div></section>
 <section id="map"><h2>AI가 권한 공설에 모실 수 있는 주소는 ${rest.data.units.length}곳 중 ${LIT.in}곳입니다</h2>
 <p>${LIT.full ? `<b>서울에 사셨다면 AI가 권한 서울시 공설 ${rest.data.ai.filter(p => p.x && p.own).length}곳은 모두 자리가 없습니다.</b> ` : ''}네모 하나가 주소 하나이고, 서울 전체처럼 시 이름만 고른 주소도 따로 셌습니다. 지역을 누르고 사시던 곳을 고르면 맨 위가 그 주소로 바뀝니다.</p>
 <p class="key">${Object.entries(KEY).map(([k, t]) => `<span><i class="${k}"></i>${t} <b>${LIT[k] || 0}</b></span>`).join('')}</p>
